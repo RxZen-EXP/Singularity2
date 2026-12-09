@@ -1,0 +1,3726 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0933">
+<script>
+/* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
+   Le dépôt doit être PUBLIC : l'APK le lit sans compte.
+   ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
+window.S2BH_UPD={ver:'1.0.0',sha:'35dd1fb8b895a3313b293138e181aaa98491b5889dcb1d0aba7c9e547d606f5b',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+(function(){
+ try{
+  var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
+  if(!v||!c||c.length<5000||v===U.ver||c.indexOf('S2BH_UPD')<0)return;
+  /* garde-fou : le code stocké doit annoncer la version installée */
+  if(c.indexOf("ver:'"+v+"'")<0)return;
+  /* Remplacement au load, avant le boot du jeu : document.open() retire les
+     écouteurs de window, donc l'ancienne version ne démarre pas. */
+  window.addEventListener('load',function(){
+   try{
+    document.open();document.write(c);document.close();
+    /* la page réécrite ne reçoit plus d'événement load : on le relance pour
+       que le jeu démarre dessus */
+    if(document.readyState==='complete'){
+     var ev;
+     try{ev=new Event('load');}catch(e){ev=document.createEvent('Event');ev.initEvent('load',false,false);}
+     window.dispatchEvent(ev);
+    }
+   }catch(e){}
+  });
+ }catch(e){}
+})();
+</script>
+<meta name="mobile-web-app-capable" content="yes">
+<title>Singularity 2 Black Hole</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0418;font-family:'Trebuchet MS',Verdana,sans-serif;color:#f3e8ff;touch-action:manipulation}
+/* Bandeau de mise à jour : surimpression fixe, il ne décale jamais l'écran */
+#upd{position:absolute;left:0;right:0;top:0;z-index:9000;display:none;align-items:center;gap:8px;padding:5px 8px;background:linear-gradient(#5b2aa3,#31135c);border-bottom:3px solid #000;box-shadow:0 4px 10px rgba(0,0,0,.55);font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 0 #000}
+#upd.on{display:flex}
+#updTxt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#updGo{flex:none;background:linear-gradient(#8dffb0,#2fbe6e);color:#04220f;border:2.5px solid #000;border-radius:10px;padding:5px 13px;font:inherit;font-weight:900;box-shadow:0 3px 0 #000}
+#updGo:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+#updGo:disabled{filter:grayscale(.75);opacity:.75}
+#updNo{flex:none;background:#1a0933;color:#c9a6ff;border:2.5px solid #000;border-radius:10px;padding:5px 9px;font:inherit;font-weight:900}
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto}
+.hud{padding:7px 8px;background:linear-gradient(#3b1670,#26104a);border-bottom:4px solid #000;display:flex;justify-content:space-between;gap:8px}
+.stat{flex:1;min-width:0;background:#1a0933;border:3px solid #000;border-radius:12px;padding:6px 8px;text-align:center;box-shadow:inset 0 3px 0 #5b2aa3,0 3px 0 #000}
+.stat small{display:block;font-size:9.5px;color:#c9a6ff;text-transform:uppercase;letter-spacing:.6px;line-height:1.2}
+.stat b{display:block;font-size:19px;line-height:1.15;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat i{display:block;font-style:normal;font-size:10px;font-weight:800;color:#ff8ab0;text-shadow:0 1px 0 #000;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b.up{color:#8dffb0}
+.stat b.down{color:#ff8ab0}
+#stage{position:relative;flex:1 1 auto;min-height:110px;background:radial-gradient(circle at 50% 50%,#1b0b3a,#05010d);border-bottom:4px solid #000;overflow:hidden}
+#cv{width:100%;height:100%;display:block}
+#stageName{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 3px 0 #000,0 0 12px #b66bff;pointer-events:none}
+#stageName.pop{animation:stpop .68s cubic-bezier(.2,.9,.25,1)}
+@keyframes stpop{0%{transform:scale(1.3);filter:brightness(2.4) saturate(1.5)}55%{transform:scale(.97)}100%{transform:scale(1);filter:none}}
+#zoomInfo{position:absolute;bottom:10px;left:8px;font-size:11px;color:#c9a6ff;text-shadow:0 2px 0 #000;pointer-events:none}
+#drain{position:absolute;bottom:10px;right:8px;font-size:11px;color:#ff8ab0;text-shadow:0 2px 0 #000;pointer-events:none}
+#boostChip{position:absolute;top:8px;right:8px;font-size:11px;font-weight:900;color:#2a1200;background:linear-gradient(#ffe066,#ffb020);border:2.5px solid #000;border-radius:999px;padding:3px 9px;box-shadow:0 2px 0 #000;display:none}
+#boostChip.on{display:block}
+#harmChip{position:absolute;top:38px;right:8px;font-size:10.5px;font-weight:900;color:#04222a;background:linear-gradient(#9af0ff,#3bb4d6);border:2.5px solid #000;border-radius:999px;padding:2px 8px;box-shadow:0 2px 0 #000;display:none}
+#harmChip.on{display:block}
+#comboWrap{position:absolute;left:0;right:0;bottom:0;height:5px;background:#0008}
+#comboBar{height:100%;width:0;background:linear-gradient(90deg,#ffb020,#ff4d6d)}
+.tabs{display:flex;background:#26104a;border-bottom:4px solid #000}
+.tab{flex:1;padding:9px 1px;text-align:center;font-weight:800;font-size:9.5px;background:#3b1670;border-right:3px solid #000;color:#e6d0ff}
+.tab:last-child{border-right:none}
+.tab.on{background:#7a3fe0;color:#fff;text-shadow:0 2px 0 #000;box-shadow:inset 0 3px 0 #a56bff}
+#handle{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:7px;height:21px;background:linear-gradient(#2c1256,#1a0933);border-top:3px solid #000;color:#c9a6ff;font-size:9px;font-weight:900;letter-spacing:1.4px;cursor:pointer}
+#handle b{font-size:11px;display:block;line-height:1;transition:transform .3s ease}
+#app.collapsed #handle b{transform:rotate(180deg)}
+#panel{flex:0 0 auto;height:40%;overflow-y:auto;padding:10px;background:repeating-linear-gradient(45deg,#1d0c3b,#1d0c3b 10px,#210e42 10px,#210e42 20px);transition:height .32s cubic-bezier(.4,0,.2,1),opacity .22s ease,padding .32s ease}
+#app.collapsed #panel{height:0;opacity:0;padding-top:0;padding-bottom:0;overflow:hidden}
+.card{background:linear-gradient(#4a1f8f,#341463);border:3px solid #000;border-radius:14px;padding:9px 10px;margin-bottom:9px;box-shadow:inset 0 3px 0 #7a3fe0,0 4px 0 #000;display:flex;align-items:center;gap:10px}
+.card.maxed{background:linear-gradient(#2a5f3f,#1c4030);box-shadow:inset 0 3px 0 #3f8f60,0 4px 0 #000}
+.card.lock{opacity:.55}
+.card .ic{font-size:26px;width:38px;text-align:center;flex:0 0 auto}
+.card .tx{flex:1;min-width:0}
+.card .tx b{font-size:14px;display:block;text-shadow:0 2px 0 #000}
+.card .tx b i{font-style:normal;font-size:10.5px;opacity:.75;font-weight:800}
+.card .tx span{font-size:11px;color:#d9bfff;line-height:1.25;display:block}
+.btn{background:linear-gradient(#ffd84a,#f5a300);border:3px solid #000;border-radius:12px;padding:8px 10px;font-weight:900;font-size:12px;color:#2a1200;box-shadow:inset 0 3px 0 #fff3a8,0 4px 0 #000;min-width:82px;text-align:center;flex:0 0 auto}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 #fff3a8,0 1px 0 #000}
+.btn.off{background:linear-gradient(#8a7aa8,#5f5078);color:#2b2140;box-shadow:inset 0 3px 0 #b6a8d0,0 4px 0 #000}
+.btn.star{background:linear-gradient(#9af0ff,#3bb4d6)}
+.btn.red{background:linear-gradient(#ff7a9c,#d62a5c);color:#fff;text-shadow:0 2px 0 #000}
+.btn.wide{min-width:108px;font-size:10.5px;padding:8px 6px;letter-spacing:.3px}
+#bar{height:10px;background:#000;margin:0 10px 8px;border-radius:8px;overflow:hidden;border:2px solid #000}
+#barfill{height:100%;width:0;background:linear-gradient(90deg,#b66bff,#ff6bd5)}
+#heatbar{height:18px;margin:0 10px 8px;position:relative;background:#0a0418;border:2px solid #000;border-radius:9px;overflow:hidden;display:block}
+#heatbar.on{display:block}
+#heatfill{height:100%;width:0;background:linear-gradient(90deg,#5be3ff,#ffd84a 55%,#ff4d4d);transition:width .1s linear}
+#heatTxt{position:absolute;inset:0;display:flex;align-items:center;padding-left:8px;font-size:9px;font-weight:900;color:#fff;text-shadow:0 1px 0 #000;pointer-events:none}
+#heatBtn{position:absolute;right:2px;top:2px;height:14px;line-height:14px;padding:0 8px;font-size:9px;font-weight:900;color:#2a1200;background:linear-gradient(#ffe066,#ffb020);border:2px solid #000;border-radius:7px;box-shadow:0 1px 0 #000}
+#heatBtn.off{background:#5f5078;color:#cbb8e8}
+/* Bandeau de notification : pose en surimpression, il ne decale jamais l'ecran */
+#toastBar{position:fixed;top:0;left:50%;width:min(640px,100%);height:32px;z-index:80;pointer-events:none;overflow:hidden;background:linear-gradient(#5a2aa8,#2a0f4d);border-bottom:4px solid #000;box-shadow:0 4px 12px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-110%);opacity:0;transition:transform .24s cubic-bezier(.3,.9,.3,1),opacity .2s ease}
+#toastBar.on{transform:translate(-50%,0);opacity:1}
+#toastTxt{font-size:11.5px;font-weight:900;color:#fff;text-shadow:0 2px 0 #000;padding:0 12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* ===== MINI-JEUX (sur la vraie scène) ===== */
+#mgSoon{position:absolute;left:8px;right:8px;top:52px;z-index:13;display:none;text-align:center;font-size:10px;font-weight:900;color:#2a1200;background:linear-gradient(#ffe066,#ffb020);border:2.5px solid #000;border-radius:999px;padding:4px 10px;box-shadow:0 3px 0 #000;pointer-events:none;line-height:1.25}
+#mgSoon.on{display:block}
+/* pendant une épreuve le bandeau passe en bas et l'habillage s'efface */
+#stage.mgrun #mgSoon{top:auto;bottom:5px;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:calc(100% - 16px)}
+#stage.mgrun #stageName,#stage.mgrun #zoomInfo,#stage.mgrun #drain{display:none}
+/* tableau de bord de l'épreuve : temps, butin, chaine et jauge de charge */
+#mgBar{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:min(330px,calc(100% - 14px));z-index:13;display:none;flex-direction:column;gap:3px;padding:5px 8px 6px;background:rgba(8,2,20,.84);border:2.5px solid #000;border-radius:12px;box-shadow:0 3px 0 #000;pointer-events:none}
+#mgBar.on{display:flex}
+#mgBarTxt{font-size:9.5px;font-weight:900;color:#ffe066;text-align:center;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mgBarTrack{position:relative;height:15px;display:none;background:#0a0418;border:2px solid #000;border-radius:8px;overflow:hidden;box-shadow:inset 0 2px 0 #3b1670}
+#mgBar.track #mgBarTrack{display:block}
+#mgBarBand{position:absolute;top:0;bottom:0;background:rgba(130,255,180,.34);border-left:2px solid #9dffc4;border-right:2px solid #9dffc4;box-shadow:inset 0 0 9px rgba(120,255,190,.55)}
+#mgBarFill{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#5be3ff,#ffd84a 62%,#ff6a3d)}
+#mgBarHint{font-size:8.5px;font-weight:800;color:#c9a6ff;text-align:center;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.float{position:absolute;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #b66bff;pointer-events:none;animation:up 0.9s ease-out forwards}
+.float.crit{color:#ffe14a;font-size:26px}
+.float.dmg{color:#9af0ff;font-size:16px}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-60px)}}
+.bulkbar{display:flex;gap:5px;margin-bottom:8px}
+.bulkbar .bck{flex:1;min-width:0;text-align:center;font-weight:900;font-size:10.5px;padding:7px 0;background:#3b1670;border:3px solid #000;border-radius:10px;box-shadow:inset 0 2px 0 #7a3fe0,0 3px 0 #000;color:#d9bfff}
+.bulkbar .bck.on{background:#7a3fe0;color:#fff;box-shadow:inset 0 2px 0 #a56bff,0 3px 0 #000}
+.hint{font-size:10px;color:#c9a6ff;text-align:center;margin:-2px 0 8px}
+.chip{width:32px;height:32px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#123a2c;border:2.5px solid #000;box-shadow:inset 0 2px 0 #2f8f68;font-weight:900;color:#a8ffd2;font-size:14px}
+.chip.off{background:#241a33;color:transparent;box-shadow:inset 0 2px 0 #3d2b55}
+.nstar{position:relative;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 36%,#fff 0%,#e8f5ff 22%,#8ec2ff 50%,#2f63c8 72%,#0d1735 100%);box-shadow:0 0 9px #7fb2ff,inset -2px -2px 5px #0a1230}
+.nstar:before,.nstar:after{content:'';position:absolute;left:50%;width:3px;height:9px;border-radius:2px;background:linear-gradient(#dcefff,#5f9bff);transform:translateX(-50%);box-shadow:0 0 6px #8dc2ff}
+.nstar:before{top:-8px}
+.nstar:after{bottom:-8px}
+.nstar.dim{filter:grayscale(1) brightness(.55);box-shadow:none}
+.nstar.dim:before,.nstar.dim:after{opacity:.25;box-shadow:none}
+.btn.star.off{background:linear-gradient(#8a7aa8,#5f5078);color:#2b2140;box-shadow:inset 0 3px 0 #b6a8d0,0 4px 0 #000}
+.holdwrap{position:fixed;border-radius:12px;pointer-events:none;z-index:40;overflow:hidden;background:rgba(10,4,24,.9);box-shadow:inset 0 0 0 3px #000}
+.holdwrap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe066,#ff8a1a);opacity:.9;transition:width .5s linear}
+.card.gift{background:linear-gradient(#6a5216,#4a3a10);box-shadow:inset 0 3px 0 #ffd84a,0 4px 0 #000,0 0 18px rgba(255,216,74,.35)}
+.holdwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 2px 0 #000,0 0 8px #ffb020}
+.row2{display:flex;gap:8px;margin-bottom:9px}
+.row2 .btn{flex:1;min-width:0}
+@media(max-width:400px){.tab{font-size:8.5px;padding:9px 0}.tab .dot{font-size:8px;min-width:13px}}
+@media(max-height:640px){#panel{height:38%}}
+.warn{font-size:10.5px;color:#ffb3c6;line-height:1.3}
+/* ===== ARBRE DE COMPÉTENCES ===== */
+#tree{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:radial-gradient(circle at 50% 42%,#2a0f5c 0%,#140728 45%,#05010d 100%)}
+#tree.on{display:flex}
+#treeTop{display:flex;align-items:center;gap:6px;padding:8px 8px;background:linear-gradient(#3b1670,#26104a);border-bottom:4px solid #000}
+#treeTitle{flex:1;font-weight:900;font-size:12px;letter-spacing:1px;text-shadow:0 2px 0 #000;line-height:1.15}
+#treeTok{font-weight:900;font-size:13px;color:#c9a6ff;background:#1a0933;border:3px solid #000;border-radius:12px;padding:4px 8px;box-shadow:inset 0 2px 0 #5b2aa3;white-space:nowrap}
+#treeZoom{display:flex;gap:4px}
+#treeZoom button{width:32px;height:32px;border:3px solid #000;border-radius:10px;background:linear-gradient(#7a3fe0,#4a1f8f);color:#fff;font-weight:900;font-size:14px;line-height:1;box-shadow:inset 0 2px 0 #a56bff,0 3px 0 #000;padding:0}
+#treeZoom button:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #a56bff,0 1px 0 #000}
+#treeView{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+#treeView.drag{cursor:grabbing}
+#treeWorld{position:absolute;left:50%;top:50%;width:0;height:0;transform-origin:0 0;will-change:transform}
+#treeLinks{position:absolute;left:-1000px;top:-1000px;width:2000px;height:2000px;overflow:visible;pointer-events:none}
+#treeLinks path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tnode{position:absolute;width:0;height:0;cursor:pointer;--h:270}
+.tnode .orb{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:2.5px solid #000;background:radial-gradient(circle at 35% 30%,hsl(var(--h),100%,94%),hsl(var(--h),96%,66%) 32%,hsl(var(--h),88%,37%) 68%,hsl(var(--h),80%,13%) 100%);box-shadow:inset 0 -4px 8px rgba(0,0,0,.55),0 0 12px hsla(var(--h),100%,60%,.32);transition:transform .16s ease,box-shadow .2s ease,filter .2s ease}
+.tnode .orb:before{content:'';position:absolute;inset:-17%;border-radius:50%;border:1.5px solid hsla(var(--h),100%,72%,.30)}
+.tnode .orb:after{content:'';position:absolute;left:17%;top:13%;width:30%;height:22%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px)}
+.tnode .ic{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.8));pointer-events:none}
+.tnode .cnt{position:absolute;left:0;top:23px;transform:translateX(-50%);font-size:8.5px;font-weight:900;background:#000;border:1.5px solid hsla(var(--h),100%,70%,.8);border-radius:8px;color:#fff;padding:0 5px;white-space:nowrap;letter-spacing:.3px}
+.tnode .ttl{position:absolute;left:0;top:-80px;transform:translateX(-50%);font-size:9.5px;font-weight:900;letter-spacing:1.6px;color:hsl(var(--h),100%,80%);text-shadow:0 2px 0 #000,0 0 10px hsla(var(--h),100%,60%,.8);white-space:nowrap;text-align:center;line-height:1.25;pointer-events:none}
+.tnode .ttl em{display:block;font-style:normal;font-size:7.5px;letter-spacing:1px;color:#c9a6ff;opacity:.85}
+.tnode.core .orb{width:74px;height:74px;margin:-37px 0 0 -37px;border-width:3px;box-shadow:inset 0 -6px 14px rgba(0,0,0,.6),0 0 22px hsla(var(--h),100%,58%,.55)}
+.tnode.core .orb:before{inset:-21%;border-style:dashed;border-width:2px;animation:tslow 26s linear infinite}
+.tnode.core .ic{width:74px;height:74px;margin:-37px 0 0 -37px;font-size:26px}
+.tnode.core .cnt{top:40px;font-size:9.5px;padding:0 6px}
+@keyframes tslow{to{transform:rotate(360deg)}}
+.tnode.own .orb{box-shadow:inset 0 -4px 10px rgba(0,0,0,.5),0 0 20px hsla(var(--h),100%,62%,.7)}
+.tnode.own .cnt{border-color:hsl(var(--h),100%,68%)}
+.tnode.max .orb{background:radial-gradient(circle at 35% 30%,#fffdf0,#ffe98a 30%,hsl(var(--h),100%,66%) 62%,hsl(var(--h),90%,34%) 100%);box-shadow:inset 0 -4px 10px rgba(0,0,0,.35),0 0 26px hsla(var(--h),100%,70%,.85);border-color:#ffe066}
+.tnode.max .cnt{background:#2a1200;border-color:#ffd84a;color:#ffe066}
+.tnode.poor .orb{filter:saturate(.55) brightness(.82)}
+.tnode.lock .orb{filter:grayscale(1) brightness(.45)}
+.tnode.lock .ic{opacity:.35}
+.tnode.lock .cnt{border-color:#5f5078;color:#b6a8d0}
+.tnode.lock{cursor:not-allowed}
+.tnode:active .orb{transform:scale(.93)}
+#treeHint{font-size:10px;line-height:1.3;color:#c9a6ff;text-align:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#140728;border-top:3px solid #000}
+
+#treeInfo{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(5,1,13,.72)}
+#treeInfo.on{display:flex}
+#treeInfo .tiCard{width:min(430px,100%);background:linear-gradient(#4a1f8f,#2a0f4d);border:4px solid #000;border-bottom:none;border-radius:18px 18px 0 0;padding:14px 14px 18px;box-shadow:inset 0 3px 0 #7a3fe0,0 -6px 24px rgba(0,0,0,.6);position:relative}
+#treeInfo .tiTop{display:flex;align-items:center;gap:9px;margin-bottom:4px}
+#treeInfo .tiHeart{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:2.5px solid #000;background:radial-gradient(circle at 35% 30%,hsl(var(--h,270),100%,94%),hsl(var(--h,270),96%,66%) 32%,hsl(var(--h,270),88%,37%) 68%,hsl(var(--h,270),80%,13%) 100%);box-shadow:0 0 12px hsla(var(--h,270),100%,60%,.6);display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1}
+#treeInfo .tiName{font-size:16px;font-weight:900;text-shadow:0 2px 0 #000;padding-right:34px}
+#treeInfo .tiDesc{font-size:12px;color:#d9bfff;line-height:1.35;margin:4px 0 8px}
+#treeInfo .tiStat{font-size:11.5px;color:#a8ffd2;margin-bottom:10px}
+#treeInfo .tiRow{display:flex;gap:8px;align-items:center}
+#treeInfo .tiCost{flex:1;font-weight:900;font-size:13px;color:#ffe066}
+#treeInfo .tiClose{position:absolute;top:10px;right:10px;width:32px;height:32px;border:3px solid #000;border-radius:10px;background:#3b1670;color:#fff;font-weight:900;text-align:center;line-height:26px;padding:0}
+.tab .dot{display:inline-block;min-width:15px;padding:0 3px;margin-left:2px;background:#ffd84a;color:#2a1200;border-radius:8px;font-size:9px;font-weight:900;border:2px solid #000;vertical-align:1px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;flex:0 0 96px;padding:0}
+input[type=range]::-webkit-slider-runnable-track{height:10px;background:#0a0418;border:2px solid #000;border-radius:6px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:linear-gradient(#9af0ff,#3bb4d6);border:2px solid #000}
+input[type=range]::-moz-range-track{height:10px;background:#0a0418;border:2px solid #000;border-radius:6px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#3bb4d6;border:2px solid #000}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="toastBar"><span id="toastTxt"></span></div>
+<div class="hud">
+<div class="stat"><small>Masse</small><b id="mass">0</b></div>
+<div class="stat"><small>Rayonnement de Hawking</small><b id="rs">0 km</b><i id="rsSub">rayonnement −0 /s</i></div>
+</div>
+<div id="stage">
+<div id="upd"><span id="updTxt">Mise à jour disponible</span><button id="updGo" type="button">INSTALLER</button><button id="updNo" type="button" aria-label="Plus tard">✕</button></div>
+  <canvas id="cv"></canvas>
+  <div id="stageName"></div>
+  <div id="boostChip"></div>
+  <div id="harmChip"></div>
+  <div id="zoomInfo"></div>
+  <div id="drain"></div>
+  <div id="comboWrap"><div id="comboBar"></div></div>
+  <div id="mgSoon"></div>
+  <div id="mgBar"><div id="mgBarTxt"></div><div id="mgBarTrack"><div id="mgBarFill"></div><div id="mgBarBand"></div></div><div id="mgBarHint"></div></div>
+</div>
+<div id="bar"><div id="barfill"></div></div>
+<div id="heatbar"><div id="heatfill"></div><span id="heatTxt">INSTABILITÉ</span><div id="heatBtn">PURGER</div></div>
+<div class="tabs">
+  <div class="tab on" data-t="up">Amélior.</div>
+  <div class="tab" data-t="pr">Prestige</div>
+  <div class="tab" data-t="lab">Poussière</div>
+  <div class="tab" data-t="sk">Compét.</div>
+  <div class="tab" data-t="tree">Arbre<span class="dot" id="treeDot" style="display:none"></span></div>
+  <div class="tab" data-t="ach">Succès</div>
+  <div class="tab" data-t="set">Réglages</div>
+</div>
+<div id="handle"><b>▼</b><span id="handleTxt">RÉDUIRE</span></div>
+<div id="panel"></div>
+</div>
+<div id="tree">
+  <div id="treeTop">
+    <div id="treeTitle">ARBRE<br>DE COMPÉTENCES</div>
+    <div id="treeTok">✦ 0</div>
+    <div id="treeZoom">
+      <button data-tz="out" aria-label="Dézoomer">−</button>
+      <button data-tz="fit" aria-label="Recentrer">⤢</button>
+      <button data-tz="in" aria-label="Zoomer">+</button>
+      <button id="treeClose" aria-label="Fermer">✕</button>
+    </div>
+  </div>
+  <div id="treeView">
+    <div id="treeWorld">
+      <svg id="treeLinks" viewBox="-1000 -1000 2000 2000"></svg>
+      <div id="treeNodes"></div>
+    </div>
+  </div>
+  <div id="treeHint">Glisse pour te déplacer · pince à deux doigts ou molette pour zoomer · touche un noyau pour l'éveiller</div>
+</div>
+<div id="treeInfo">
+  <div class="tiCard">
+    <div class="tiTop"><div class="tiHeart" id="tiOrb"><span id="tiIc">◉</span></div><div class="tiName" id="tiName"></div></div>
+    <div class="tiDesc" id="tiDesc"></div>
+    <div class="tiStat" id="tiStat"></div>
+    <div class="tiRow"><div class="tiCost" id="tiCost"></div><div class="btn" id="tiBuy">ACHETER</div></div>
+    <button class="tiClose" id="tiClose" aria-label="Fermer">✕</button>
+  </div>
+</div>
+<script>
+window.addEventListener('load',function(){
+var KEY='s2bh_save_v6', OLDKEY='s2bh_save_v3', KEY_V4='s2bh_save_v4', KEY_V5='s2bh_save_v5';
+/* Seuils étirés : les premiers paliers restent rapides, puis chaque marche
+   grandit de ×100 à ×10 000 000. La fin de partie se compte en milliers de
+   taps et en modules, plus en quelques secondes. */
+var STAGES=[
+{m:0,n:'Singularité',c:[275,85,62],jet:0,d:0},
+{m:150,n:'Micro trou noir',c:[292,90,62],jet:0,d:0.5},
+{m:4e3,n:'Trou noir stellaire',c:[320,90,62],jet:0,d:0.8},
+{m:2e5,n:'Trou noir intermédiaire',c:[345,95,60],jet:0,d:1},
+{m:1e7,n:'Trou noir supermassif',c:[18,100,58],jet:0,d:1.2},
+{m:8e8,n:'Quasar',c:[42,100,62],jet:0,laser:1,d:1.6},
+{m:8e10,n:'Blazar',c:[190,100,68],jet:1,d:1.6},
+{m:8e12,n:'Trou noir ultramassif',c:[215,95,62],jet:1,d:1.9},
+{m:8e14,n:'Monstre cosmique',c:[250,90,66],jet:1,d:2.2},
+{m:2e17,n:'Dévoreur de galaxies',c:[330,100,60],jet:1,d:2.5},
+{m:5e19,n:'Galaxie spirale',c:[206,95,62],jet:0,d:2.8,gal:1},
+{m:2e22,n:'Galaxie elliptique',c:[38,92,64],jet:0,d:3,gal:2},
+{m:1e25,n:'Galaxie irrégulière',c:[300,96,62],jet:0,d:3.2,gal:3},
+{m:5e27,n:'Amas galactique',c:[266,95,66],jet:0,d:3.4,gal:4},
+{m:5e30,n:'Superamas local',c:[202,96,64],jet:0,d:3.6,gal:5},
+{m:5e33,n:'Filament cosmique',c:[288,92,66],jet:0,d:3.8,gal:6},
+{m:5e36,n:'Mur galactique',c:[52,95,62],jet:0,d:4,gal:7},
+{m:5e40,n:'Toile cosmique',c:[10,94,64],jet:0,d:4.2,gal:7},
+{m:5e44,n:'Grande Muraille',c:[220,96,64],jet:0,d:4.4,gal:7},
+{m:5e49,n:'Attracteur étrange',c:[280,92,64],jet:0,d:4.6,gal:6},
+{m:5e54,n:'Océan de vide',c:[196,98,62],jet:1,d:4.8},
+{m:5e59,n:'Jardin des singularités',c:[312,90,66],jet:1,d:5},
+{m:5e65,n:'Cœur de l\'univers',c:[46,100,64],jet:1,laser:1,d:5.2},
+{m:5e71,n:'Multivers naissant',c:[166,98,62],jet:1,d:5.4},
+{m:5e78,n:'Déchirure des lois',c:[352,96,66],jet:1,laser:1,d:5.6},
+{m:5e85,n:'Paradoxe absolu',c:[258,100,68],jet:1,d:5.8},
+{m:5e93,n:'Singularité primordiale',c:[42,96,70],jet:1,laser:1,d:6},
+{m:1e100,n:'Au-delà du temps',c:[300,100,72],jet:1,laser:1,d:6.2}
+];
+
+/* ===== ÉQUILIBRAGE (toutes les constantes au même endroit) ===== */
+var BAL={
+ /* Seule source exponentielle rescapée : la Résonance, très plafonnée.
+    Tout le reste est borné (multiplicateurs, niveaux, caps). */
+ tapPct:0.0020,     /* % de masse par clic et par niveau de Résonance (max 6) */
+ /* La part « % de masse » est freinée à haut palier : sans cela, chaque tap
+    vaut une fraction constante de la masse et les paliers défilent à l'infini. */
+ tapDampRef:1e6, tapDampExp:0.02, tapDampMin:0.12, tapPctCap:0.04,
+ compMul:0.12,      /* +12% de production passive par niveau de Compression */
+ kinMul:0.06,       /* chaque clic vaut +6% de la production passive par niveau */
+ dTapMul:0.12,      /* +12% de frappe par niveau de Poussière active */
+ dAutoMul:0.12,     /* +12% d'accrétion par niveau de Poussière passive */
+ comboStep:0.01,    /* +1% par palier de 5 combo, et par niveau de Frénésie */
+ comboCap:50,       /* combo plafonné : plus de multiplicateur infini */
+ stageBonus:0.04,   /* +4% de production par palier atteint */
+ /* Rayon de Schwarzschild plus mordant : la perte monte plus vite et
+    plafonne à 3 %/s, de quoi punir l'inaction sans rendre le jeu impossible. */
+ lossK:0.0016, lossExp:0.075, lossCap:0.035,
+ boostMul:2, boostTime:18,
+ starDelay:55, starLife:20,
+ maxHpSec:18,       /* PV de l'étoile à neutrons ≈ secondes de production */
+ /* --- Quota de poussière : plus de duplication 1 masse = 1 poussière --- */
+ dustQuota:2e9,     /* masse record MINIMALE pour gagner de la poussière */
+ dustExp:0.15,      /* courbe au-delà du quota : lente et bornée */
+ dustCap:400,       /* plafond dur : la poussière reste une monnaie rare */
+ dustMax:400,       /* gain maximal en une implosion */
+ /* --- Effondrement cosmique : reset de simulation, jetons de l'arbre --- */
+ cosmQuota0:1e6,    /* premier quota de masse record */
+ cosmMul:1e4,       /* chaque effondrement multiplie le quota par 10 000 */
+ cosmDiv:2,         /* rendement décroissant : +1 jeton / décade^(1/2) d'excédent */
+ cosmCap:7,         /* jamais plus de 7 jetons pour un seul effondrement */
+ /* --- Nouveaux multiplicateurs, tous bornés --- */
+ objMul:0.05,       /* +5% par objet errant absorbé, par niveau de Champ magnétique */
+ steelMul:0.04,     /* +4% de production passive par niveau de Spirale d'accrétion */
+ coreMul:0.04,      /* +4% de frappe par niveau de Noyau dégénéré */
+ evtMul:0.15,       /* +15% sur les fusions / désintégrations (Onde de choc) */
+ /* --- Seuils des événements de haut palier --- */
+ mergeMass:1e8,     /* masse minimale pour qu'un trou noir errant fusionne */
+ galMass:1e19,      /* masse minimale (palier galaxie) pour une désintégration */
+ spinKick:6,        /* accélération des particules orbitales pendant une transition */
+ /* --- Éclipse gravitationnelle (événement périodique) --- */
+ eclipseDelay:115,  /* secondes entre deux éclipses */
+ eclipseDur:14,     /* durée de l'éclipse */
+ eclipseMul:3,      /* multiplicateur global de gains pendant l'éclipse */
+ /* --- Harmonique de frappe : récompense un rythme de tap régulier --- */
+ harmStep:0.02,     /* +2% de frappe par point d'harmonique */
+ harmCap:50,        /* plafond : x2 de frappe */
+ harmMin:140,       /* intervalle mini entre deux taps (ms) */
+ harmWindow:520,    /* intervalle maxi pour entretenir le rythme (ms) */
+ /* --- Compétences payées en antimatière --- */
+ qoCost:3, qoCharge:10, qoOverload:5, qoRecover:2.5,
+ qoTapGoal:70, qoMinMul:4, qoMaxMul:16, qoSpin:30,
+ qeCost:1, qeDur:15, giftCost:2,
+ /* --- Modules permanents achetés en éclats (onglet Prestige) --- */
+ modAuto:0.04, modTap:0.04, modObj:0.05, modCrit:0.015,
+ modStage:0.003, modLoss:0.03, modSkill:0.10, modQo:0.10, modEcho:0.02,
+ /* --- Instabilité gravitationnelle : risque / récompense du tap --- */
+ heatPerTap:0.5, heatStage:0.025, heatDecay:7, heatGain:0.006,
+ heatLoss:0.25, heatCool:6, purgeCd:12,
+ /* --- Mini-jeux surprises : annoncés 15 s avant, puis l'épreuve démarre --- */
+ mgFirst:40,        /* premier mini-jeu, en secondes après le chargement */
+ mgWarn:15,         /* délai entre l'annonce et le départ */
+ mgGapMin:150, mgGapMax:270,   /* intervalle aléatoire entre deux mini-jeux */
+ mgTapDiv:40, mgTapCap:10      /* trou noir éphémère : coef = 1 + taps/40, max x10 */
+};
+
+function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,
+ opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
+var BULKS=[1,5,10,15,25,50,100];
+var S=fresh();
+var resetArm=false,wakeLock=null,cosmArm=false;
+
+var UPS=[
+{id:'tap',ic:'👆',n:'Masse par tapotage',b:12,x:1.32,
+ d:function(){return '+1 par clic (bonus de combo inclus) · actuel : '+fmt(tapVal())+' / clic';}},
+{id:'kin',ic:'👊',n:'Frappe cinétique',b:400,x:1.9,max:20,
+ d:function(){return 'chaque clic vaut +6% de ta production passive · actuel : '+(6*lv('kin'))+'%';}},
+{id:'res',ic:'📈',n:'Résonance',b:2500,x:2.2,max:8,
+ d:function(){return '+0,20% de ta masse par clic · actuel : '+(lv('res')*BAL.tapPct*100).toFixed(2)+'%';}},
+{id:'crit',ic:'🎯',n:'Chance critique',b:200,x:1.75,max:35,
+ d:function(){return '+1,5% de critique · actuel : '+(critCh()*100).toFixed(1)+'%';}},
+{id:'critD',ic:'💥',n:'Puissance critique',b:700,x:2,max:20,
+ d:function(){return '+0,35x aux critiques · actuel : x'+critMul().toFixed(2);}},
+{id:'auto',ic:'🧠',n:'Accrétion passive',b:60,x:1.38,
+ d:function(){return '+2 de masse par seconde · actuel : '+fmt(2*lv('auto'));}},
+{id:'comp',ic:'🌀',n:'Compression',b:900,x:2,max:30,
+ d:function(){return '+12% de production passive · actuel : x'+(1+BAL.compMul*lv('comp')).toFixed(2);}},
+{id:'shield',ic:'🛡️',n:'Bouclier Schwarzschild',b:1500,x:2.15,max:25,
+ d:function(){return '-3% de perte · actuel : -'+(100-100*shieldMul()).toFixed(0)+'% de rayonnement';}},
+{id:'combo',ic:'🔥',n:'Frénésie',b:600,x:1.85,max:20,
+ d:function(){return 'combo plafonné à 50 · bonus actuel : x'+comboMul(true).toFixed(2);}},
+{id:'rain',ic:'☄️',n:'Pluie de météorites',b:2500,x:2.1,max:15,
+ d:function(){return 'plus d\'objets errants, dont des dorés (surcharge) · niv. '+lv('rain');}},
+{id:'mag',ic:'🧲',n:'Champ magnétique',b:1800,x:1.9,max:30,
+ d:function(){return '+5% de gain par objet errant absorbé · actuel : x'+objMul().toFixed(2);}},
+{id:'spiral',ic:'🌪️',n:'Spirale d\'accrétion',b:12000,x:2.05,max:25,
+ d:function(){return '+4% de production passive · actuel : x'+(1+BAL.steelMul*lv('spiral')).toFixed(2);}},
+{id:'core',ic:'⚛️',n:'Noyau dégénéré',b:6500,x:2,max:25,
+ d:function(){return '+4% de frappe · actuel : x'+(1+BAL.coreMul*lv('core')).toFixed(2);}},
+{id:'forge',ic:'🔨',n:'Forge stellaire',b:2e5,x:2.05,max:25,
+ d:function(){return '+5% de production passive · actuel : x'+(1+0.05*lv('forge')).toFixed(2);}},
+{id:'lens',ic:'🔭',n:'Lentille gravitationnelle',b:1e6,x:2.1,max:25,
+ d:function(){return '+4% de frappe · actuel : x'+(1+0.04*lv('lens')).toFixed(2);}},
+{id:'void',ic:'🕳️',n:'Résonance du vide',b:5e7,x:2.2,max:12,
+ d:function(){return '+3% sur tous les gains · actuel : x'+(1+0.03*lv('void')).toFixed(2);}},
+{id:'web',ic:'🕸️',n:'Toile cosmique',b:1e9,x:2.2,max:12,
+ d:function(){return '+0,4% de production par palier atteint · actuel : +'+(0.4*lv('web')*S.maxStage).toFixed(1)+'%';}},
+{id:'accel',ic:'⚙️',n:'Accélérateur de singularité',b:1e10,x:2.1,max:12,
+ d:function(){return '+5% à la part « % de masse » par tap · actuel : x'+(1+0.05*lv('accel')).toFixed(2);}},
+{id:'quasar',ic:'💫',n:'Cœur de quasar',b:1e8,x:2.2,max:12,
+ d:function(){return '+0,35x aux critiques · actuel : x'+critMul().toFixed(2);}},
+{id:'plasma',ic:'🔥',n:'Jet de plasma',b:1e11,x:2,max:20,
+ d:function(){return '+4% de frappe · actuel : x'+(1+0.04*lv('plasma')).toFixed(2);}},
+{id:'reactor',ic:'🏭',n:'Réacteur Penrose',b:1e13,x:2.05,max:20,
+ d:function(){return '+5% de production passive · actuel : x'+(1+0.05*lv('reactor')).toFixed(2);}},
+{id:'harvest',ic:'🛰️',n:'Collecteur de matière',b:1e15,x:2.05,max:20,
+ d:function(){return '+4% de gain sur les objets · actuel : x'+(1+0.04*lv('harvest')).toFixed(2);}},
+{id:'anchor',ic:'⚓',n:'Ancrage gravitationnel',b:1e17,x:2.05,max:20,
+ d:function(){return '-2% de rayonnement · actuel : -'+(2*lv('anchor'))+'%';}},
+{id:'focus',ic:'🎯',n:'Focalisation extrême',b:1e19,x:2.1,max:20,
+ d:function(){return '+1% de chance critique · actuel : +'+(lv('focus'))+'%';}},
+{id:'surge',ic:'🌊',n:'Conducteur de surcharge',b:1e21,x:2.2,max:15,
+ d:function(){return '+3% à la part « % de masse » · actuel : x'+(1+0.03*lv('surge')).toFixed(2);}},
+{id:'rift',ic:'🌌',n:'Faille spatiale',b:1e23,x:2.2,max:15,
+ d:function(){return '+2% sur tous les gains · actuel : x'+(1+0.02*lv('rift')).toFixed(2);}},
+{id:'density',ic:'🧱',n:'Densité extrême',b:1e25,x:2.3,max:12,
+ d:function(){return '+4% à la part « % de masse » · actuel : x'+(1+0.04*lv('density')).toFixed(2);}}
+];
+var DUST=[
+{id:'dTap',ic:'✨',n:'Poussière active',b:3,x:1.6,max:8,
+ d:function(){return '+12% de frappe · actuel : x'+(1+BAL.dTapMul*dl('dTap')).toFixed(2);}},
+{id:'dAuto',ic:'🌠',n:'Poussière passive',b:5,x:1.7,max:8,
+ d:function(){return '+12% d\'accrétion · actuel : x'+(1+BAL.dAutoMul*dl('dAuto')).toFixed(2);}},
+{id:'dSeed',ic:'🌑',n:'Graine cosmique',b:8,x:1.9,max:10,
+ d:function(){return 'départ après implosion : '+fmt(1+50*dl('dSeed'))+' de masse';}},
+{id:'dGain',ic:'💎',n:'Collecte de poussière',b:10,x:2,max:6,
+ d:function(){return '+20% de poussière · actuel : x'+(1+0.2*dl('dGain')).toFixed(1);}},
+{id:'dStar',ic:'🔭',n:'Observatoire',b:25,x:2.6,max:5,
+ d:function(){return 'étoiles à neutrons plus fréquentes et +1 poussière · délai '+starDelaySec().toFixed(0)+'s';}},
+{id:'dGold',ic:'🪙',n:'Astéroïdes dorés',b:15,x:2.2,max:5,
+ d:function(){return '+100% de gain par objet doré · actuel : x'+(1+dl('dGold'));}},
+{id:'dEvt',ic:'🎇',n:'Festival cosmique',b:20,x:2.4,max:5,
+ d:function(){return 'événements cosmiques plus fréquents · actuel : -'+(10*dl('dEvt'))+'% de délai';}},
+{id:'dVoid',ic:'🫧',n:'Rémanence du vide',b:30,x:2.3,max:5,
+ d:function(){return '+20% de gain sur les fusions et désintégrations · actuel : x'+(1+0.20*dl('dVoid')).toFixed(2);}},
+{id:'dCrit',ic:'🎯',n:'Poussière critique',b:40,x:2.2,max:8,
+ d:function(){return '+2% de chance critique · actuel : +'+(2*dl('dCrit'))+'%';}},
+{id:'dHeat',ic:'❄️',n:'Poussière froide',b:60,x:2.2,max:6,
+ d:function(){return "-8% d'instabilité par tap · actuel : -"+(8*dl('dHeat'))+'%';}},
+{id:'dPurge',ic:'🌬️',n:'Souffle quantique',b:50,x:2.3,max:5,
+ d:function(){return 'purge plus rapide · recharge -'+(10*dl('dPurge'))+'%';}},
+{id:'dOff',ic:'🌙',n:'Veille stellaire',b:45,x:2.1,max:6,
+ d:function(){return '+10% aux gains hors ligne · actuel : +'+(10*dl('dOff'))+'%';}},
+{id:'dObj',ic:'🧲',n:'Aimant à poussière',b:55,x:2.2,max:6,
+ d:function(){return '+10% de gain sur les objets errants · actuel : +'+(10*dl('dObj'))+'%';}},
+{id:'dAuto2',ic:'🏭',n:'Fournaise à poussière',b:70,x:2.3,max:6,
+ d:function(){return '+15% d\'accrétion passive · actuel : x'+(1+0.15*dl('dAuto2')).toFixed(2);}}
+];
+/* Poussière régulée : le gain est plafonné à 400 par implosion, les prix
+   doublent en base et la courbe se raidit de 15 %. */
+DUST.forEach(function(u){u.b=Math.round(u.b*2);u.x=1+(u.x-1)*1.15;});
+/* ----- Prestige : éclats gagnés à chaque effondrement cosmique ----- */
+var PUP=[
+{id:'pFlow',ic:'💠',n:'Flux primordial',b:1,x:1.9,max:10,
+ d:function(){return '+25% de production passive · actuel : x'+(1+0.25*pl('pFlow')).toFixed(2);}},
+{id:'pTap',ic:'⚡',n:'Impulsion d\'éclat',b:1,x:1.9,max:10,
+ d:function(){return '+30% de frappe · actuel : x'+(1+0.30*pl('pTap')).toFixed(2);}},
+{id:'pCrit',ic:'🎯',n:'Œil du vide',b:2,x:1.9,max:8,
+ d:function(){return '+3% de chance critique · actuel : +'+(3*pl('pCrit'))+'%';}},
+{id:'pLoss',ic:'🧱',n:'Armure d\'éclat',b:2,x:1.9,max:8,
+ d:function(){return '-6% de perte · actuel : -'+(6*pl('pLoss'))+'%';}},
+{id:'pDust',ic:'💎',n:'Écho d\'étoile',b:2,x:1.9,max:10,
+ d:function(){return '+15% de poussière par implosion · actuel : x'+(1+0.15*pl('pDust')).toFixed(2);}},
+{id:'pLuck',ic:'🌌',n:'Appel cosmique',b:1,x:1.9,max:5,
+ d:function(){return 'corps célestes plus fréquents · actuel : -'+(20*pl('pLuck'))+'% de délai';}},
+{id:'pWave',ic:'🌊',n:'Onde de choc',b:3,x:2,max:8,
+ d:function(){return '+15% de gain sur les fusions et désintégrations · actuel : x'+(1+BAL.evtMul*pl('pWave')).toFixed(2);}},
+{id:'pQuota',ic:'⚖️',n:'Quota d\'éternité',b:4,x:2.2,max:8,
+ d:function(){return '-8% sur le seuil de poussière · actuel : '+fmt(quotaNow())+' de masse record';}},
+{id:'pSeed',ic:'🚀',n:'Départ canon',b:5,x:2.2,max:4,
+ d:function(){return 'masse de départ après implosion x'+(1+pl('pSeed'))+' · actuelle : '+fmt(cosmStart());}},
+{id:'pShard',ic:'💠',n:'Héritage d\'éclat',b:5,x:2,max:5,
+ d:function(){return '+10% d\'éclats · actuel : x'+(1+0.10*pl('pShard')).toFixed(2);}},
+{id:'pCosm',ic:'🌌',n:'Faille cosmique',b:6,x:2.2,max:4,
+ d:function(){return '-4% sur le quota d\'effondrement · actuel : '+fmt(cosmQuota());}},
+{id:'pPerk',ic:'✦',n:'Moisson de jetons',b:8,x:2.5,max:3,
+ d:function(){return '+1 jeton par effondrement cosmique · actuel : +'+pl('pPerk');}}
+];
+
+/* ----- Modules permanents : achetés en éclats dans l'onglet Prestige ----- */
+var MODS=[
+{id:'mReactor',ic:'🔋',n:'Réacteur de singularité',b:2,x:1.65,max:8,
+ d:function(){return '+4% de production passive · actuel : x'+(1+BAL.modAuto*ml('mReactor')).toFixed(2);}},
+{id:'mInject',ic:'💉',n:'Injecteur de phase',b:2,x:1.65,max:8,
+ d:function(){return '+4% de frappe · actuel : x'+(1+BAL.modTap*ml('mInject')).toFixed(2);}},
+{id:'mLens',ic:'🔬',n:'Lentille de focalisation',b:3,x:2,max:5,
+ d:function(){return '+1,5% de chance critique · actuel : +'+(BAL.modCrit*100*ml('mLens')).toFixed(1)+'%';}},
+{id:'mMagnet',ic:'🧲',n:'Collecteur orbital',b:2,x:1.6,max:8,
+ d:function(){return '+5% de gain sur les objets errants · actuel : x'+(1+BAL.modObj*ml('mMagnet')).toFixed(2);}},
+{id:'mHarvest',ic:'🕸️',n:'Moissonneur quantique',b:4,x:2.2,max:3,
+ d:function(){return '+1 antimatière par corps détruit · actuel : +'+ml('mHarvest');}},
+{id:'mCascade',ic:'🌊',n:'Cascade de paliers',b:3,x:1.6,max:8,
+ d:function(){return '+0,3% de gains par palier atteint · actuel : +'+(BAL.modStage*100*ml('mCascade')*S.maxStage).toFixed(1)+'%';}},
+{id:'mCore',ic:'🛡️',n:'Noyau blindé',b:3,x:1.7,max:6,
+ d:function(){return '-3% de rayonnement · actuel : -'+(BAL.modLoss*100*ml('mCore'))+'%';}},
+{id:'mSkill',ic:'🔌',n:'Batterie quantique',b:4,x:2.2,max:2,
+ d:function(){return '-10% sur le coût des compétences · actuel : -'+(BAL.modSkill*100*ml('mSkill'))+'%';}},
+{id:'mQo',ic:'🌀',n:'Amplificateur de surcharge',b:4,x:2.2,max:3,
+ d:function(){return '+10% de puissance de surcharge · actuel : +'+(BAL.modQo*100*ml('mQo'))+'%';}},
+{id:'mEcho',ic:'📡',n:'Écho gravitationnel',b:3,x:1.6,max:8,
+ d:function(){return '+2% sur tous les gains · actuel : x'+(1+BAL.modEcho*ml('mEcho')).toFixed(2);}}
+];
+
+/* ===== ARBRE DE COMPÉTENCES : six noyaux autonomes =====
+   Chaque « noyau » est un petit arbre technologique indépendant, posé
+   librement sur la carte. On achète d'abord le noyau lui-même, puis on
+   remonte ses ramifications courbes. Les nœuds sont des noyaux/orbes,
+   pas des cœurs : k = clé d'effet agrégée par pkSum(), c = valeur/niveau.
+   u:'n' = effet plat (points), sinon pourcentage. */
+var CORES=[
+{id:'cMasse',n:'MASSE',sub:'production passive',h:268,x:-262,y:-300,rot:-127,cost:1,ic:'🌌',
+ d:"Le noyau de la matière : la masse s'accumule toute seule. L'éveiller donne +15 % de production passive, pour toujours.",
+ c:0.15,k:'gAuto',
+ nodes:[
+  {id:'ma1',d:138,o:0,par:'',ic:'🌀',n:'Accrétion ample',dsc:'+8 % de production passive par niveau.',max:6,base:1,step:1,k:'mAuto',c:0.08},
+  {id:'ma2',d:238,o:14,par:'ma1',ic:'💠',n:'Flux continu',dsc:'+6 % de production passive par niveau.',max:5,base:1,step:1,k:'gAuto',c:0.06},
+  {id:'ma3',d:334,o:5,par:'ma2',ic:'🪐',n:'Cœur compact',dsc:'+40 % de production passive ET de frappe : le sommet du noyau.',max:1,base:4,step:0,k:'mBig',c:0.40},
+  {id:'ma4',d:188,o:-54,par:'ma1',ic:'📈',n:'Résonance de palier',dsc:'+1 % de gains par palier atteint, par niveau.',max:4,base:2,step:1,k:'pStage',c:0.01},
+  {id:'ma5',d:288,o:-46,par:'ma4',ic:'🌙',n:'Veille gravitationnelle',dsc:'+15 % aux gains hors ligne par niveau.',max:4,base:2,step:1,k:'gOffline',c:0.15}
+]},
+{id:'cFrappe',n:'FRAPPE',sub:'tapotage',h:22,x:86,y:-388,rot:-74,cost:1,ic:'✊',
+ d:"Le noyau du tapotage : chaque impact porte plus loin. L'éveiller donne +15 % de frappe, pour toujours.",
+ c:0.15,k:'gTap',
+ nodes:[
+  {id:'fa1',d:136,o:0,par:'',ic:'👊',n:'Poigne gravitationnelle',dsc:'+8 % de frappe par niveau.',max:6,base:1,step:1,k:'mTap',c:0.08},
+  {id:'fa2',d:234,o:-16,par:'fa1',ic:'📉',n:'Résonance amplifiée',dsc:'+15 % à la part « % de masse » gagnée par tap, par niveau.',max:4,base:2,step:1,k:'mPct',c:0.15},
+  {id:'fa3',d:330,o:-7,par:'fa2',ic:'💥',n:'Impact parfait',dsc:'+25 % de frappe, en plus de tous les autres bonus.',max:2,base:3,step:1,k:'tapAll',c:0.25},
+  {id:'fa4',d:184,o:58,par:'fa1',ic:'🎯',n:'Esprit critique',dsc:'+1,5 % de chance critique par niveau.',max:5,base:1,step:1,k:'gCrit',c:0.015},
+  {id:'fa5',d:280,o:50,par:'fa4',ic:'❄️',n:'Effondrement contrôlé',dsc:"-12 % d'instabilité par tap, par niveau.",max:4,base:2,step:1,k:'hTap',c:0.12}
+]},
+{id:'cObjets',n:'OBJETS',sub:'corps errants',h:190,x:430,y:-118,rot:-15,cost:2,ic:'☄️',
+ d:"Le noyau des corps célestes : météorites, comètes et étoiles rapportent davantage. L'éveiller donne +10 % sur les objets errants.",
+ c:0.10,k:'gObj',
+ nodes:[
+  {id:'ob1',d:134,o:0,par:'',ic:'🧲',n:'Champ étendu',dsc:'+8 % sur les gains des objets errants, par niveau.',max:6,base:1,step:1,k:'oGain',c:0.08},
+  {id:'ob2',d:230,o:15,par:'ob1',ic:'🪙',n:'Récolte dorée',dsc:'+15 % de gain sur les météorites dorées, par niveau.',max:4,base:2,step:1,k:'oGold',c:0.15},
+  {id:'ob3',d:326,o:6,par:'ob2',ic:'⚛️',n:"Moisson d'antimatière",dsc:'+1 antimatière par corps céleste détruit, par niveau.',max:2,base:3,step:1,k:'oAnti',c:1,u:'n'},
+  {id:'ob4',d:186,o:-52,par:'ob1',ic:'🌠',n:'Essaim orbital',dsc:'+12 % de fréquence pour les objets errants, par niveau.',max:4,base:2,step:1,k:'oSpawn',c:0.12},
+  {id:'ob5',d:284,o:-44,par:'ob4',ic:'💫',n:'Étoiles apprivoisées',dsc:'+15 % de gain quand tu désintègres une étoile à neutrons, par niveau.',max:3,base:3,step:1,k:'oStar',c:0.15}
+]},
+{id:'cPoussiere',n:'POUSSIÈRE',sub:'économie de prestige',h:322,x:246,y:296,rot:53,cost:2,ic:'✨',
+ d:"Le noyau de l'économie : la poussière et les éclats tombent plus vite. L'éveiller donne +10 % de poussière d'étoiles par implosion.",
+ c:0.10,k:'gDust',
+ nodes:[
+  {id:'pu1',d:136,o:0,par:'',ic:'💎',n:'Filtre à poussière',dsc:"+10 % de poussière d'étoiles par implosion, par niveau.",max:5,base:1,step:1,k:'dGain',c:0.10},
+  {id:'pu2',d:232,o:16,par:'pu1',ic:'⚖️',n:'Quota allégé',dsc:'-6 % sur le quota de masse exigé par la poussière, par niveau.',max:4,base:2,step:1,k:'dQuota',c:0.06},
+  {id:'pu3',d:328,o:7,par:'pu2',ic:'✴️',n:'Éclat durable',dsc:'+1 éclat de singularité par implosion, par niveau.',max:3,base:3,step:1,k:'sFlat',c:1,u:'n'},
+  {id:'pu4',d:188,o:-53,par:'pu1',ic:'🌟',n:'Mémoire stellaire',dsc:'+8 % d\'éclats gagnés, par niveau.',max:4,base:2,step:1,k:'sGain',c:0.08},
+  {id:'pu5',d:286,o:-45,par:'pu4',ic:'🌌',n:'Faille cosmique',dsc:"-5 % sur le quota de l'effondrement cosmique, par niveau.",max:3,base:3,step:1,k:'cQuota',c:0.05}
+]},
+{id:'cSchwarz',n:'SCHWARZSCHILD',sub:'défense',h:0,x:-196,y:330,rot:125,cost:3,ic:'🛡️',
+ d:"Le noyau de l'horizon : il freine le rayonnement qui te ronge. L'éveiller réduit de 10 % la perte de masse par seconde.",
+ c:0.10,k:'gLoss',
+ nodes:[
+  {id:'sw1',d:134,o:0,par:'',ic:'🧱',n:'Densité critique',dsc:'-3 % de rayonnement (perte de masse) par niveau.',max:5,base:1,step:1,k:'gLoss',c:0.03},
+  {id:'sw2',d:230,o:17,par:'sw1',ic:'⚫',n:"Armure d'horizon",dsc:'-2 % de rayonnement par niveau, cumulable.',max:5,base:2,step:1,k:'pLoss',c:0.02},
+  {id:'sw3',d:326,o:8,par:'sw2',ic:'🧊',n:'Horizon stable',dsc:"-10 % d'instabilité par tap, par niveau.",max:4,base:2,step:1,k:'hTap',c:0.10},
+  {id:'sw4',d:186,o:-54,par:'sw1',ic:'🌑',n:'Silence gravitationnel',dsc:'-2 % de rayonnement par niveau : le noyau le plus défensif.',max:4,base:3,step:1,k:'gLoss',c:0.02},
+  {id:'sw5',d:284,o:-46,par:'sw4',ic:'🔒',n:'Noyau blindé',dsc:'-6 % de rayonnement par niveau. Le sommet de la défense.',max:2,base:4,step:2,k:'pLoss',c:0.06}
+]},
+{id:'cVide',n:'LE VIDE',sub:'global',h:168,x:-468,y:26,rot:180,cost:4,ic:'🕳️',
+ d:"Le noyau du vide : tout à la fois. L'éveiller donne +6 % sur absolument tous les gains.",
+ c:0.06,k:'gAll',
+ nodes:[
+  {id:'vi1',d:134,o:0,par:'',ic:'🌐',n:'Flux partagé',dsc:'+5 % à tous les gains par niveau : frappe, accrétion, objets, poussière.',max:5,base:1,step:1,k:'gAll',c:0.05},
+  {id:'vi2',d:230,o:16,par:'vi1',ic:'🧠',n:'Calcul hors ligne',dsc:'+15 % aux gains accumulés pendant ton absence, par niveau.',max:4,base:2,step:1,k:'gOffline',c:0.15},
+  {id:'vi3',d:326,o:7,par:'vi2',ic:'⚛️',n:'Antimatière condensée',dsc:'-15 % sur le coût des compétences en antimatière, par niveau.',max:3,base:3,step:1,k:'gAnti',c:0.15},
+  {id:'vi4',d:186,o:-52,par:'vi1',ic:'🤖',n:'Automatisation',dsc:"Débloque l'auto-achat en permanence : il achète seul l'outil le moins cher.",max:1,base:4,step:0,k:'unlockAuto',c:0},
+  {id:'vi5',d:284,o:-44,par:'vi4',ic:'🎯',n:'Œil du vide',dsc:'+2 % de chance critique par niveau.',max:3,base:3,step:1,k:'gCrit',c:0.02}
+]}
+];
+/* Les noyaux et leurs ramifications sont projetés dans une seule liste,
+   ce qui laisse pkSum(), treeBuild() et la sauvegarde inchangés. */
+var PERKS=[];
+function buildPerks(){
+ var ci,ni,C,nd;
+ for(ci=0;ci<CORES.length;ci++){
+  C=CORES[ci];
+  PERKS.push({id:C.id,b:C.id,core:true,ic:C.ic,h:C.h,n:'NOYAU DE '+C.n,d:C.d,max:1,base:C.cost,step:0,c:C.c,k:C.k,req:''});
+  for(ni=0;ni<C.nodes.length;ni++){
+   nd=C.nodes[ni];
+   PERKS.push({id:nd.id,b:C.id,ic:nd.ic,h:C.h,n:nd.n,d:nd.dsc,max:nd.max,base:nd.base,step:nd.step||0,c:nd.c,k:nd.k,u:nd.u||'',req:nd.par||C.id});
+  }
+ }
+}
+buildPerks();
+/* ----- Deuxième vague de nœuds : vingt-quatre greffons, quatre par noyau.
+   Ils se branchent sur les ramifications existantes et remplissent les
+   secteurs encore vides autour de chaque noyau (o = ±110° et ±140°).
+   Tous les effets réutilisent des clés déjà consommées par le moteur. */
+var NODES2={
+cMasse:[
+ {id:'ma6',d:212,o:112,par:'ma2',ic:'🌀',n:'Boucle d\'accrétion',dsc:'+5 % de production passive par niveau.',max:5,base:2,step:1,k:'gAuto',c:0.05},
+ {id:'ma7',d:212,o:-112,par:'ma5',ic:'📊',n:'Palier fertile',dsc:'+0,5 % de gains par palier atteint, par niveau.',max:4,base:3,step:1,k:'pStage',c:0.005},
+ {id:'ma8',d:298,o:140,par:'ma6',ic:'🪄',n:'Accrétion forcée',dsc:'+10 % de production passive par niveau.',max:4,base:3,step:1,k:'mAuto',c:0.10},
+ {id:'ma9',d:298,o:-145,par:'ma7',ic:'🌙',n:'Veille prolongée',dsc:'+20 % aux gains hors ligne par niveau.',max:3,base:2,step:1,k:'gOffline',c:0.20}
+],
+cFrappe:[
+ {id:'fa6',d:210,o:108,par:'fa2',ic:'🥊',n:'Cadence de frappe',dsc:'+10 % de frappe par niveau.',max:5,base:2,step:1,k:'mTap',c:0.10},
+ {id:'fa7',d:210,o:-108,par:'fa5',ic:'🧊',n:'Geste maîtrisé',dsc:"-10 % d'instabilité par tap, par niveau.",max:4,base:2,step:1,k:'hTap',c:0.10},
+ {id:'fa8',d:296,o:138,par:'fa6',ic:'📉',n:'Second souffle',dsc:'+10 % à la part « % de masse » par tap, par niveau.',max:4,base:3,step:1,k:'mPct',c:0.10},
+ {id:'fa9',d:296,o:-140,par:'fa7',ic:'💢',n:'Impact du néant',dsc:'+15 % de frappe, en plus de tout le reste.',max:3,base:4,step:1,k:'tapAll',c:0.15}
+],
+cObjets:[
+ {id:'ob6',d:208,o:106,par:'ob2',ic:'🛰️',n:'Champ gravitationnel',dsc:'+10 % sur les gains des objets errants, par niveau.',max:6,base:2,step:1,k:'oGain',c:0.10},
+ {id:'ob7',d:208,o:-106,par:'ob4',ic:'🌧️',n:'Pluie continue',dsc:'+10 % de fréquence des objets errants, par niveau.',max:5,base:2,step:1,k:'oSpawn',c:0.10},
+ {id:'ob8',d:296,o:136,par:'ob6',ic:'🔭',n:'Récolte stellaire',dsc:'+15 % de gain quand tu désintègres une étoile à neutrons, par niveau.',max:4,base:3,step:1,k:'oStar',c:0.15},
+ {id:'ob9',d:296,o:-140,par:'ob7',ic:'🏅',n:'Butin doré',dsc:'+20 % de gain sur les météorites dorées, par niveau.',max:3,base:3,step:1,k:'oGold',c:0.20}
+],
+cPoussiere:[
+ {id:'pu6',d:210,o:110,par:'pu2',ic:'🧹',n:'Tamis fin',dsc:"+8 % de poussière d'étoiles par implosion, par niveau.",max:5,base:2,step:1,k:'dGain',c:0.08},
+ {id:'pu7',d:210,o:-110,par:'pu4',ic:'⚖️',n:'Quota souple',dsc:'-4 % sur le quota de masse exigé par la poussière, par niveau.',max:4,base:3,step:1,k:'dQuota',c:0.04},
+ {id:'pu8',d:300,o:142,par:'pu6',ic:'💠',n:'Éclat vif',dsc:"+6 % d'éclats gagnés par niveau.",max:5,base:3,step:1,k:'sGain',c:0.06},
+ {id:'pu9',d:300,o:-145,par:'pu7',ic:'🌀',n:'Faille profonde',dsc:"-4 % sur le quota de l'effondrement cosmique, par niveau.",max:4,base:3,step:1,k:'cQuota',c:0.04}
+],
+cSchwarz:[
+ {id:'sw6',d:206,o:108,par:'sw2',ic:'🧱',n:'Manteau de glace',dsc:'-3 % de rayonnement par niveau.',max:4,base:2,step:1,k:'gLoss',c:0.03},
+ {id:'sw7',d:206,o:-108,par:'sw4',ic:'⚫',n:'Horizon durci',dsc:'-3 % de rayonnement par niveau, cumulable.',max:3,base:3,step:1,k:'pLoss',c:0.03},
+ {id:'sw8',d:292,o:138,par:'sw6',ic:'🌬️',n:'Calme parfait',dsc:"-8 % d'instabilité par tap, par niveau.",max:4,base:2,step:1,k:'hTap',c:0.08},
+ {id:'sw9',d:292,o:-140,par:'sw7',ic:'🛡️',n:'Bouclier d\'éclat',dsc:'-4 % de rayonnement par niveau : le mur final.',max:3,base:3,step:1,k:'gLoss',c:0.04}
+],
+cVide:[
+ {id:'vi6',d:208,o:106,par:'vi2',ic:'🕸️',n:'Trame cosmique',dsc:'+4 % à tous les gains par niveau.',max:5,base:3,step:1,k:'gAll',c:0.04},
+ {id:'vi7',d:208,o:-106,par:'vi4',ic:'🧮',n:'Calcul réparti',dsc:'+12 % aux gains hors ligne par niveau.',max:4,base:2,step:1,k:'gOffline',c:0.12},
+ {id:'vi8',d:292,o:136,par:'vi6',ic:'⚛️',n:'Antimatière dense',dsc:'-8 % sur le coût des compétences en antimatière, par niveau.',max:4,base:3,step:1,k:'gAnti',c:0.08},
+ {id:'vi9',d:292,o:-140,par:'vi7',ic:'🎯',n:'Œil multiple',dsc:'+1,5 % de chance critique par niveau.',max:3,base:3,step:1,k:'gCrit',c:0.015}
+]
+};
+(function(){
+ var ci,j,arr,C;
+ for(ci=0;ci<CORES.length;ci++){
+  C=CORES[ci];arr=NODES2[C.id];if(!arr)continue;
+  for(j=0;j<arr.length;j++)C.nodes.push(arr[j]);
+ }
+ /* l'injection arrive après la première construction : on la refait */
+ if(PERKS.length){PERKS.length=0;buildPerks();}
+})();
+var NODEPOS={};
+function buildTreeLayout(){
+ NODEPOS={};
+ var ci,ni,C,nd,a;
+ for(ci=0;ci<CORES.length;ci++){
+  C=CORES[ci];NODEPOS[C.id]={x:C.x,y:C.y};
+  for(ni=0;ni<C.nodes.length;ni++){
+   nd=C.nodes[ni];
+   a=C.rot*Math.PI/180+nd.o*Math.PI/180;
+   NODEPOS[nd.id]={x:C.x+Math.cos(a)*nd.d,y:C.y+Math.sin(a)*nd.d};
+  }
+ }
+}
+buildTreeLayout();
+
+/* ===== Chargement et assainissement de la sauvegarde =====
+   Une partie neuve démarre TOUJOURS à masse = 1, record = 1, poussière = 0.
+   Toute valeur absurde (NaN, Infinity, négative, niveau hors cap) est réparée. */
+function num(v,def,min,max){
+  var n=(typeof v==='number')?v:parseFloat(v);
+  if(!isFinite(n))return def;
+  if(min!==undefined&&n<min)n=min;
+  if(max!==undefined&&n>max)n=max;
+  return n;
+}
+function cleanLevels(src,list){
+  var out={},i,u,v;
+  if(!src||typeof src!=='object'||!list)return out;
+  for(i=0;i<list.length;i++){
+    u=list[i];
+    v=Math.floor(num(src[u.id],0,0,u.max||999));
+    if(v>0)out[u.id]=v;
+  }
+  return out;
+}
+function sanitize(d){
+  var s=fresh(),i;
+  if(!d||typeof d!=='object')return s;
+  s.mass=num(d.mass,1,1,1e300);
+  s.record=num(d.record,s.mass,1,1e300);
+  if(s.record<s.mass)s.record=s.mass;
+  s.dust=Math.floor(num(d.dust,0,0,1e300));
+  /* Migration : les anciennes parties avaient un plafond de poussière absurde.
+     On ramène le stock à un maximum raisonnable, sans toucher aux niveaux. */
+  if(s.dust>BAL.dustCap*20)s.dust=BAL.dustCap*20;
+  s.anti=Math.floor(num(d.anti,0,0,1e9));
+  s.qe=num(d.qe,0,0,Date.now()+120000);
+  s.qb=num(d.qb,0,0,1e300);
+  s.gift=d.gift?1:0;
+  s.shards=Math.floor(num(d.shards,0,0,1e9));
+  s.bodies=Math.floor(num(d.bodies,0,0,1e9));
+  s.merges=Math.floor(num(d.merges,0,0,1e9));
+  s.discs=Math.floor(num(d.discs,0,0,1e9));
+  s.imp=Math.floor(num(d.imp,0,0,1e9));
+  s.maxStage=Math.floor(num(d.maxStage,0,0,STAGES.length-1));
+  s.rocks=Math.floor(num(d.rocks,0,0,1e9));
+  s.golds=Math.floor(num(d.golds,0,0,1e9));
+  s.kills=Math.floor(num(d.kills,0,0,1e9));
+  s.boosts=Math.floor(num(d.boosts,0,0,1e9));
+  s.bestCombo=Math.floor(num(d.bestCombo,0,0,50));
+  s.eclipses=Math.floor(num(d.eclipses,0,0,1e9));
+  s.bestHarm=Math.floor(num(d.bestHarm,0,0,50));
+  s.collapses=Math.floor(num(d.collapses,0,0,1e9));
+  s.bulk=BULKS.indexOf(Math.floor(num(d.bulk,1,1,100)))<0?1:Math.floor(num(d.bulk,1,1,100));
+  s.t=num(d.t,0,0,Date.now()+86400000);
+  s.ups=cleanLevels(d.ups,UPS);
+  s.dups=cleanLevels(d.dups,DUST);
+  s.pups=cleanLevels(d.pups,PUP);
+  s.mods=cleanLevels(d.mods,MODS);
+  s.perks=cleanLevels(d.perks,PERKS);
+  s.cosm=Math.floor(num(d.cosm,0,0,1e6));
+  s.cosmBest=Math.floor(num(d.cosmBest,0,0,1e6));
+  s.mgn=Math.floor(num(d.mgn,0,0,1e9));
+  s.mgBest=Math.floor(num(d.mgBest,0,0,1e300));
+  s.tokens=Math.floor(num(d.tokens,0,0,1e8));
+  s.ach=(d.ach&&typeof d.ach==='object')?d.ach:{};
+  s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1},(d.opt&&typeof d.opt==='object')?d.opt:{});
+  s.opt.ntf=Math.round(num(s.opt.ntf,2,0,2));
+  s.opt.parts=Math.round(num(s.opt.parts,2,0,2));
+  s.opt.panel=s.opt.panel?1:0;
+  return s;
+}
+function loadSave(){
+  var raw=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){raw=null;}
+  if(raw){
+    try{S=sanitize(JSON.parse(raw));}
+    catch(e){S=fresh();}
+  }else{
+    S=fresh();
+  }
+  /* anciennes sauvegardes : ignorées et nettoyées pour éviter tout état cassé */
+  try{localStorage.removeItem(OLDKEY);localStorage.removeItem(KEY_V4);localStorage.removeItem(KEY_V5);}catch(e){}
+  if(!(S.mass>0))S.mass=1;
+  if(!(S.record>=S.mass))S.record=S.mass;
+}
+loadSave();
+
+function $(i){return document.getElementById(i);}
+function lv(i){return S.ups[i]||0;}
+function dl(i){return S.dups[i]||0;}
+function pl(i){return S.pups[i]||0;}
+function ml(i){return S.mods[i]||0;}
+function modAuto(){return 1+BAL.modAuto*ml('mReactor');}
+function modTap(){return 1+BAL.modTap*ml('mInject');}
+function modObj(){return 1+BAL.modObj*ml('mMagnet');}
+function modCrit(){return BAL.modCrit*ml('mLens');}
+function modStage(){return 1+BAL.modStage*ml('mCascade')*S.maxStage;}
+function modLoss(){return 1-BAL.modLoss*ml('mCore');}
+function skillCost(v){return Math.max(1,Math.floor(v*(1-Math.min(0.75,BAL.modSkill*ml('mSkill')+pkSum('gAnti')))));}
+function pr(i){return S.perks[i]||0;}
+function perkById(i){for(var j=0;j<PERKS.length;j++)if(PERKS[j].id===i)return PERKS[j];return null;}
+function pkSum(k){var s=0,i,p;for(i=0;i<PERKS.length;i++){p=PERKS[i];if(p.k===k)s+=p.c*pr(p.id);if(p.k2===k)s+=p.c2*pr(p.id);}return s;}
+function pkOwn(i){return pr(i)>0;}
+function cost(u,l){return Math.floor(u.b*Math.pow(u.x,l));}
+function vib(p){if(!S.opt.vib)return;try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
+
+/* ----- Succès : +2% de production chacun, permanents ----- */
+var ACH=[];
+(function(){for(var i=1;i<STAGES.length;i++)(function(i){ACH.push({id:'st'+i,n:STAGES[i].n,d:'Atteins ce palier',f:function(){return S.maxStage>=i;}});})(i);})();
+ACH.push({id:'i1',n:'Première implosion',d:'Implose une fois',f:function(){return S.imp>=1;}});
+ACH.push({id:'i5',n:'Cycle cosmique',d:'Implose 5 fois',f:function(){return S.imp>=5;}});
+ACH.push({id:'i25',n:'Maître du vide',d:'Implose 25 fois',f:function(){return S.imp>=25;}});
+ACH.push({id:'cb',n:'Frénétique',d:'Fais un combo de 50 tapotages',f:function(){return S.bestCombo>=50;}});
+ACH.push({id:'rk',n:'Gourmand',d:'Avale 200 astéroïdes',f:function(){return S.rocks>=200;}});
+ACH.push({id:'gd',n:'Chasseur doré',d:'Touche une météorite dorée',f:function(){return S.golds>=1;}});
+ACH.push({id:'sk',n:'Chasseur de pulsars',d:'Dévore 10 étoiles à neutrons',f:function(){return S.kills>=10;}});
+ACH.push({id:'bd',n:'Saignée cosmique',d:'Absorbe 25 corps célestes',f:function(){return S.bodies>=25;}});
+ACH.push({id:'mg',n:'Fusion gravitationnelle',d:'Fusionne 5 trous noirs errants',f:function(){return S.merges>=5;}});
+ACH.push({id:'gs',n:'Architecte stellaire',d:'Désintègre 5 galaxies',f:function(){return S.discs>=5;}});
+ACH.push({id:'bs',n:'Surchargé',d:'Déclenche 5 surcharges',f:function(){return S.boosts>=5;}});
+ACH.push({id:'mx',n:'Tout à fond',d:'Maxe une amélioration',f:function(){return maxedOne();}});
+ACH.push({id:'ec',n:'Éclipse totale',d:'Déclenche 3 éclipses gravitationnelles',f:function(){return S.eclipses>=3;}});
+ACH.push({id:'hm',n:'Harmonique parfaite',d:'Atteins x1,80 de multiplicateur harmonique',f:function(){return S.bestHarm>=40;}});
+ACH.push({id:'co1',n:'Effondrement',d:'Subis un effondrement gravitationnel',f:function(){return S.collapses>=1;}});
+ACH.push({id:'co5',n:'Trou noir instable',d:'Subis 5 effondrements',f:function(){return S.collapses>=5;}});
+ACH.push({id:'cc1',n:'Effondrement cosmique',d:'Réalise un effondrement cosmique',f:function(){return S.cosm>=1;}});
+ACH.push({id:'cc5',n:'Broyeur de simulations',d:'Réalise 5 effondrements cosmiques',f:function(){return S.cosm>=5;}});
+ACH.push({id:'pk1',n:'Arbre éveillé',d:'Éveille ton premier noyau de l\'arbre',f:function(){for(var k in S.perks)if(S.perks[k]>0)return true;return false;}});
+function maxedOne(){
+  var i;
+  for(i=0;i<UPS.length;i++)if(UPS[i].max&&lv(UPS[i].id)>=UPS[i].max)return true;
+  for(i=0;i<DUST.length;i++)if(DUST[i].max&&dl(DUST[i].id)>=DUST[i].max)return true;
+  for(i=0;i<MODS.length;i++)if(MODS[i].max&&ml(MODS[i].id)>=MODS[i].max)return true;
+  return false;
+}
+function cleanAch(){
+ var m={},i;
+ for(i=0;i<ACH.length;i++)m[ACH[i].id]=1;
+ for(var k in S.ach){if(!m[k])delete S.ach[k];}
+}
+cleanAch();
+function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'));}
+
+/* ----- Combo : plafonné, et il retombe quand on arrête ----- */
+var combo=0,comboT=0;
+/* Instabilité gravitationnelle : monte à chaque tap, booste les gains,
+   mais un effondrement à 100 % coûte cher. */
+var heat=0,heatCool=0,heatCd=0,heatHit=0,heatWarned=false;
+function heatMul(){return heatCool>0?0.5:(1+heat*BAL.heatGain);}
+function collapseHeat(){
+ S.mass=Math.max(1,S.mass*(1-BAL.heatLoss));
+ heat=0;heatCool=BAL.heatCool;heatCd=Math.max(heatCd,4);heatHit=1;
+ S.collapses++;
+ if(S.opt.fx)warp=1;pulse=1;
+ burst(70,'#ff5a4a');vib([120,60,200]);
+ toast('☄️ Effondrement ! -'+Math.round(BAL.heatLoss*100)+'% de masse · gains ÷2 pendant '+BAL.heatCool+' s',1);
+ render();save();
+}
+function purgeHeat(){
+ if(heatCd>0)return toast('Purge en recharge : '+Math.ceil(heatCd)+' s');
+ if(heat<1&&heatCool<=0)return toast('Aucune instabilité à purger');
+ heat=0;heatCool=0;heatCd=BAL.purgeCd*(1-Math.min(0.6,0.10*dl('dPurge')));heatHit=0;
+ burst(26,'#9af0ff');vib(20);toast('❄️ Instabilité purgée');
+}
+function comboMul(force){
+  if(!force&&combo<5)return 1;
+  return 1+BAL.comboStep*lv('combo')*Math.floor(Math.min(combo,BAL.comboCap)/5);
+}
+function boostMul(){return boostT>0?BAL.boostMul:1;}
+/* Éclipse : multiplicateur global temporaire, sur la frappe ET l'accrétion. */
+function eclMul(){return eclT>0?BAL.eclipseMul:1;}
+/* Harmonique : bonus de frappe gagné en tapant régulièrement. */
+function harmMul(){return 1+BAL.harmStep*harm;}
+/* Surcharge quantique : multiplicateur de gains pendant l'overload puis retombée. */
+function qoMul(){
+ if(!qo)return 1;
+ var base=(BAL.qoMinMul+BAL.qoMaxMul*qo.pw)*(1+BAL.modQo*ml('mQo'));
+ if(qo.ph===1)return base;
+ if(qo.ph===2)return 1+(base-1)*Math.max(0,1-qo.t/BAL.qoRecover);
+ return 1;
+}
+/* Accélération exponentielle du disque pendant la surcharge, puis retour au repos. */
+function qoSpinNow(){
+ if(!qo||qo.pw<=0)return 0;
+ if(qo.ph===1){
+  var u=Math.min(1,qo.t/BAL.qoOverload),env;
+  if(u<0.34){var e=u/0.34;env=(Math.exp(3.4*e)-1)/(Math.exp(3.4)-1);}
+  else env=1-0.65*Math.pow((u-0.34)/0.66,1.2);
+  return env*qo.pw*BAL.qoSpin;
+ }
+ if(qo.ph===2){var r=Math.max(0,1-qo.t/BAL.qoRecover);return 0.35*Math.pow(r,1.6)*qo.pw*BAL.qoSpin;}
+ return 0;
+}
+function qeLeft(){return S.qe?Math.max(0,S.qe-Date.now()):0;}
+function shieldMul(){return Math.max(0.1,1-0.03*lv('shield'));}
+
+/* Le combo ne multiplie que la frappe de base : la part « % de masse »
+   garde un rendement borné par les caps, sinon l'échelle explose. */
+/* Production passive brute (avant multiplicateurs globaux) */
+function autoBase(){return 2*lv('auto')*(1+BAL.compMul*lv('comp'));}
+function neutMulNow(){return neutT>0?NEUT_MUL:1;}
+/* Frappe « plate » : entièrement multipliée (combo, critiques, événements). */
+function tapFlat(){
+  var flat=(1+lv('tap'))*comboMul()+autoBase()*BAL.kinMul*lv('kin');
+  return flat*(1+BAL.dTapMul*dl('dTap'))*(1+0.30*pl('pTap'))*(1+BAL.coreMul*lv('core'))*(1+0.04*lv('lens'))*(1+0.04*lv('plasma'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modTap()*(1+pkSum('mTap')+pkSum('mBig')+pkSum('gTap')+pkSum('tapAll'))*heatMul();
+}
+/* Part « % de masse » : freinée par le palier et jamais multipliée par les
+   critiques. C'est elle qui fixe la durée réelle d'un palier. */
+function tapPctGain(){
+  if(!lv('res'))return 0;
+  var damp=Math.max(BAL.tapDampMin,Math.pow(Math.max(1,S.mass)/BAL.tapDampRef,-BAL.tapDampExp));
+  var raw=S.mass*BAL.tapPct*lv('res')*damp*(1+BAL.dTapMul*dl('dTap'))*(1+0.004*lv('web')*S.maxStage)*(1+0.05*lv('accel'))*(1+0.03*lv('void'))*(1+0.03*lv('surge'))*(1+0.02*lv('rift'))*(1+0.04*lv('density'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*critPctMul()*boostMul()*eclMul()*modTap();
+  raw*=(1+pkSum('mPct'));
+  /* garde-fou : même à fond de modules, un tap ne dépasse pas 4 % de masse */
+  return Math.min(raw,S.mass*BAL.tapPctCap)*heatMul();
+}
+function tapVal(){return tapFlat()+tapPctGain();}
+function critCh(){return Math.min(0.75,0.015*lv('crit')+0.01*lv('focus')+0.03*pl('pCrit')+0.02*dl('dCrit')+modCrit()+pkSum('gCrit'));}
+/* Un seul jet de critique pour TOUS les dégâts : clic, étoile, météorite. */
+function dmgHit(base){var c=Math.random()<critCh();return {v:base*(c?critMul():1),c:c};}
+function critMul(){return 3+0.35*lv('critD')+0.35*lv('quasar');}
+/* Les critiques touchent la part « % de masse », mais avec un bonus borné :
+   ils restent utiles sans redevenir le moteur exponentiel du jeu. */
+function critPctMul(){return 1+Math.min(0.8,critCh()*(critMul()-1)*0.18);}
+function autoVal(){
+  return autoBase()*(1+BAL.dAutoMul*dl('dAuto'))*(1+0.15*dl('dAuto2'))*(1+0.25*pl('pFlow'))*(1+BAL.steelMul*lv('spiral'))*(1+0.05*lv('forge'))*(1+0.05*lv('reactor'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modAuto()*(1+pkSum('mAuto')+pkSum('mBig')+pkSum('gAuto'));
+}
+function goldVal(){return (Math.max(10,S.mass*0.01)+autoVal()*20)*(1+dl('dGold'))*(1+pkSum('oGold'))*objMul();}
+/* Objets errants : un seul multiplicateur pour tous les types de spawn. */
+function objMul(){return (1+BAL.objMul*lv('mag'))*(1+0.04*lv('harvest'))*modObj()*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.10*dl('dObj'))*(1+pkSum('oGain')+pkSum('gObj'));}
+/* Événements de haut palier (fusion de trou noir, désintégration de galaxie). */
+function evtMul(){return (1+BAL.evtMul*pl('pWave'))*(1+0.20*dl('dVoid'))*objMul();}
+function starDelaySec(){return Math.max(22,BAL.starDelay*(1-0.10*dl('dStar')));}
+function lossRate(){
+  if(S.record<=1)return 0;
+  var p=Math.min(BAL.lossK*Math.pow(S.record,BAL.lossExp),BAL.lossCap);
+  return S.record*p*shieldMul()*(1-0.02*lv('anchor'))*(1-0.06*pl('pLoss'))*modLoss()*(1-Math.min(0.85,pkSum('pLoss')+pkSum('gLoss')));
+}
+/* ===== Quota de poussière =====
+   Avant, la poussière tombait dès le premier palier : on pouvait boucler
+   1 masse -> 1 poussière -> dupliquer. Il faut désormais dépasser un seuil
+   de masse record (2e5, abaissé par le Quota d'éternité) et le gain ne
+   croît qu'AU-DESSUS de ce seuil. En dessous : 0 poussière, implosion bloquée. */
+function quotaNow(){return Math.max(1e6,BAL.dustQuota*Math.pow(0.92,pl('pQuota'))*(1-Math.min(0.6,pkSum('dQuota'))));}
+function dustGain(){
+  var q=quotaNow();
+  if(!(S.record>=q))return 0;
+  var over=Math.max(1,S.record/q);
+  var base=Math.pow(over,BAL.dustExp);
+  var g=base*(1+0.20*dl('dGain'))*(1+0.15*pl('pDust'))*(1+pkSum('dGain')+pkSum('gDust'));
+  /* plafond dur : la poussière reste une monnaie lente, pas un jackpot */
+  return Math.max(1,Math.min(BAL.dustCap,Math.floor(g)));
+}
+function cosmStart(){return (1+50*dl('dSeed'))*Math.pow(2,pl('pSeed'));}
+function cosmQuota(){
+  var q=BAL.cosmQuota0*Math.pow(BAL.cosmMul,S.cosm);
+  return Math.max(1e5,q*(1-Math.min(0.7,0.04*pl('pCosm')+pkSum('cQuota'))));
+}
+function cosmGain(){
+  var q=cosmQuota();
+  if(!(S.record>=q))return 0;
+  var r=Math.max(1,S.record/q);
+  var t=1+Math.floor(Math.log10(r)/BAL.cosmDiv);
+  return Math.min(BAL.cosmCap,t)+pl('pPerk');
+}
+/* Éclats ✴️ : plus par implosion. Ils tombent uniquement à l'effondrement
+   cosmique, en même temps que les jetons ✦, et ne sont jamais perdus. */
+function shardGain(){return Math.max(1,Math.round((2+S.maxStage*1.5)*(1+S.cosm)*(1+pkSum('sGain')+0.10*pl('pShard')))+pkSum('sFlat'));}
+function stageOf(m){var s=0;for(var i=0;i<STAGES.length;i++)if(m>=STAGES[i].m)s=i;return s;}
+var SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg'];
+function fmt(n){
+  if(!isFinite(n))return 'inf';
+  if(n<0)return '-'+fmt(-n);
+  if(n<1000)return n<10?(Math.round(n*100)/100).toString():Math.floor(n).toString();
+  var e=Math.floor(Math.log10(n)/3);
+  if(e>=SUF.length)return n.toExponential(2);
+  return (n/Math.pow(1000,e)).toFixed(2)+SUF[e];
+}
+
+/* ----- Couleurs : dégradé progressif entre deux paliers ----- */
+function lerpH(a,b,t){var d=((b-a+540)%360)-180;return (a+d*t+360)%360;}
+function H(h,s,l,a){return 'hsla('+h.toFixed(1)+','+s.toFixed(1)+'%,'+l.toFixed(1)+'%,'+(a===undefined?1:a)+')';}
+function progress(m,si){var nx=STAGES[si+1];if(!nx)return 0;var a=Math.log(Math.max(STAGES[si].m,1)),b=Math.log(nx.m);var p=(Math.log(Math.max(m,1))-a)/(b-a);return Math.max(0,Math.min(1,p));}
+function mixColor(si,p){var a=STAGES[si].c,b=(STAGES[si+1]||STAGES[si]).c;return [lerpH(a[0],b[0],p),a[1]+(b[1]-a[1])*p,a[2]+(b[2]-a[2])*p];}
+var si0=stageOf(S.mass);
+var dc=mixColor(si0,progress(S.mass,si0));
+function updateColor(){var s=stageOf(S.mass);var t=mixColor(s,progress(S.mass,s));dc[0]=lerpH(dc[0],t[0],0.05);dc[1]+=(t[1]-dc[1])*0.05;dc[2]+=(t[2]-dc[2])*0.05;}
+
+/* ----- Canvas ----- */
+var cv=$('cv'),ctx=cv.getContext('2d'),W=300,H_=300,DPR=Math.min(window.devicePixelRatio||1,2);
+function resize(){var r=$('stage').getBoundingClientRect();W=Math.max(r.width,50);H_=Math.max(r.height,50);cv.width=W*DPR;cv.height=H_*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+window.addEventListener('resize',resize);resize();setTimeout(resize,300);
+/* Le bandeau de notifications et le panneau repliable changent la hauteur de
+   la scène : on recale le canvas à chaque variation, sinon il se déforme. */
+if(window.ResizeObserver)new ResizeObserver(function(){resize();}).observe($('stage'));
+
+/* ===== Densité de particules : le réglage agit vraiment =====
+   Chaque niveau change le nombre d'étoiles de fond, de particules du disque,
+   le plafond d'objets errants et le volume des gerbes d'explosion. */
+var PARTQ=[{s:22,d:90,rock:12,b:.28,abs:.35},{s:64,d:230,rock:32,b:.65,abs:.7},{s:118,d:380,rock:60,b:1,abs:1}];
+function pq(){return PARTQ[Math.max(0,Math.min(2,S.opt.parts|0))];}
+var stars=[];
+function buildStars(n){n=Math.max(0,n|0);while(stars.length>n)stars.pop();while(stars.length<n)stars.push({a:Math.random()*6.283,d:Math.random(),r:Math.random()*1.3+0.3,t:Math.random()*6});}
+buildStars(pq().s);
+var warp=0,worldR=8,zoom=1,zoomTarget=1,pulse=0,parts=[],boom=null,tab='up',lastSt=0,impArm=false;
+var diskVis=1,jetVis=1,spinBoost=0,diskSuction=0,suctionP=[],lastFrameT=0,lastRegT=0;
+var boostT=0;
+/* ----- Éclipse gravitationnelle, harmonique, laser de quasar, naissance ----- */
+var eclT=0,eclWait=BAL.eclipseDelay*0.75,harm=0,lastTapAt=0;
+var laserVis=0,bhBirth=null;
+/* ----- Compétences à antimatière ----- */
+var qo=null,qoFlash=0,decoFx=null,spinTrailQ=0;
+/* ----- Buff neutronique, aura bleue et absorption en spirale ----- */
+var NEUT_MUL=2.5,neutT=0,blueGlow=0,absorbP=[];
+/* ----- Transition galactique : amas qui se forme / dispersion ----- */
+var galFade=0,galExit=0,galAnim=null,galP=[],mergeFx=null;
+/* ----- Transition de palier : même grammaire visuelle à chaque étage ----- */
+var trSt=null;
+/* ----- Corps célestes errants absorbés par le trou noir ----- */
+var bodyEnt=null,bodyTimer=55;
+function radiusOf(m){return 8+Math.pow(m,0.28)*2.2;}
+function updateZoom(){
+ var target=Math.min(W,H_)*0.28;
+ if(!(target>0)||!isFinite(worldR)||worldR<=0){zoom=zoomTarget=1;return;}
+ /* boucle bornée : jamais de while infini sur un zoom qui dégénère */
+ for(var g=0;g<40&&worldR*zoomTarget>target;g++)zoomTarget*=0.5;
+ if(worldR*zoomTarget>target){zoomTarget=target/worldR;if(S.opt.fx)warp=1;}
+ zoom+=(zoomTarget-zoom)*0.06;
+ if(!isFinite(zoom)||zoom<=0)zoom=zoomTarget;
+ if(Math.abs(zoom-zoomTarget)<zoomTarget*0.01)zoom=zoomTarget;
+}
+
+var disk=[];
+function buildDisk(n){n=Math.max(0,n|0);while(disk.length>n)disk.pop();while(disk.length<n)disk.push({a:Math.random()*6.283,r:1.25+Math.random()*1.9,s:Math.random()});}
+buildDisk(pq().d);
+function stepDisk(sp){for(var i=0;i<disk.length;i++){var p=disk[i];p.a+=(0.012+0.02/(p.r*p.r))*sp;}}
+function diskCol(rr,col,a){var k=Math.min(1,(rr-1.25)/1.9);var h=lerpH(48,col[0],Math.min(1,k*1.5));var l=Math.max(28,92-k*46+(col[2]-62)*0.3);return H(h,100,l,a);}
+
+var rocks=[];
+/* Diversité des objets errants : astéroïde, poussière cosmique, éclat de
+   glace, volute de gaz et comète. Chacun a son rendu, sa vitesse et son gain. */
+var OBJK={
+ rock:{v:1.00,col:'#9a7a5a',trail:'rgba(255,160,90,0.30)'},
+ dust:{v:0.45,col:'#e6d4ff',trail:'rgba(210,180,255,0.28)'},
+ ice:{v:0.85,col:'#bfefff',trail:'rgba(150,225,255,0.32)'},
+ gas:{v:1.70,col:'#d99cff',trail:'rgba(200,140,255,0.22)'},
+ comet:{v:1.25,col:'#ffe9a8',trail:'rgba(255,220,140,0.36)'}
+};
+function rockKind(){
+ var r=Math.random();
+ if(r<0.30)return 'dust';
+ if(r<0.52)return 'ice';
+ if(r<0.68)return 'gas';
+ if(r<0.80)return 'comet';
+ return 'rock';
+}
+function spawnRock(gold){
+ var kind=gold?'rock':rockKind(),n=(kind==='dust')?3:1,i;
+ for(i=0;i<n;i++){
+  rocks.push({kind:kind,gold:!!gold,a:Math.random()*6.283+(i-1)*0.06,
+   d:Math.max(W,H_)*0.6*(1+i*0.015),ang:0.8+Math.random()*1.4,
+   sz:gold?6:(kind==='dust'?1.3+Math.random()*1.3:(kind==='gas'?4+Math.random()*2.6:(kind==='comet'?3.6:2+Math.random()*3))),
+   sp:gold?0.35:((kind==='gas'?0.42:(kind==='dust'?0.78:0.6))+Math.random()*0.4),
+   ph:Math.random()*6.283,x:-999,y:-999});
+ }
+}
+
+function drawBG(t){
+ var g=ctx.createRadialGradient(W/2,H_/2,10,W/2,H_/2,Math.max(W,H_)*0.7);
+ g.addColorStop(0,'#1b0b3a');g.addColorStop(1,'#05010d');ctx.fillStyle=g;ctx.fillRect(-30,-30,W+60,H_+60);
+ var cx=W/2,cy=H_/2,R=Math.max(W,H_)*0.75;
+ for(var i=0;i<stars.length;i++){
+  var s=stars[i];
+  s.d+=0.0006+warp*0.03;if(s.d>1){s.d=0.02;s.a=Math.random()*6.283;}
+  var x=cx+Math.cos(s.a)*s.d*R,y=cy+Math.sin(s.a)*s.d*R;
+  ctx.globalAlpha=Math.min(1,0.35+s.d)*(0.6+0.4*Math.sin(t/700+s.t));
+  if(warp>0.05){
+   var tail=s.d*R*warp*0.16;
+   ctx.strokeStyle='#e8d8ff';ctx.lineWidth=s.r;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-Math.cos(s.a)*tail,y-Math.sin(s.a)*tail);ctx.stroke();
+  }else{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,s.r,0,6.283);ctx.fill();}
+ }
+ ctx.globalAlpha=1;
+ warp*=0.965;if(warp<0.01)warp=0;
+}
+function drawDiskHalf(cx,cy,r,st,col,front){
+ var tilt=0.3,sc=1+st.d*0.25;
+ /* shrink + alpha : le disque se rétracte et s'éteint au lieu de disparaître */
+ var shrink=1-diskSuction*0.30;
+ var dv=Math.max(0,Math.min(1,diskVis));
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.22);
+ for(var i=0;i<disk.length;i++){
+  var p=disk[i];
+  if((Math.sin(p.a)>0)!==front)continue;
+  var rr=p.r*sc*shrink;
+  var x=Math.cos(p.a)*rr*r,y=Math.sin(p.a)*rr*r*tilt;
+  var sz=Math.max(1,r*0.035*(1.4-(p.r-1.25)/2));
+  if((spinBoost>0.04||spinTrailQ>0.04)&&S.opt.fx){
+   /* traînée orbitale : la rotation accélérée reste fluide et lisible */
+   var sb=Math.max(spinBoost,spinTrailQ);
+   var pa=p.a-0.10*sb*(1.2+1.4/p.r);
+   var px=Math.cos(pa)*rr*r,py=Math.sin(pa)*rr*r*tilt;
+   ctx.strokeStyle=diskCol(p.r,col,(0.42+0.40*p.s)*dv);
+   ctx.lineWidth=Math.max(1,sz*0.85);
+   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+  }
+  ctx.fillStyle=diskCol(p.r,col,(0.55+0.45*p.s)*dv);
+  ctx.beginPath();ctx.arc(x,y,sz,0,6.283);ctx.fill();
+ }
+ for(var k=0;k<3;k++){
+  var rk=r*(1.45+k*0.5)*sc*shrink;
+  ctx.beginPath();ctx.ellipse(0,0,rk,rk*tilt,0,front?0:Math.PI,front?Math.PI:6.283);
+  ctx.lineWidth=Math.max(1.5,r*(0.1-k*0.025));
+  ctx.strokeStyle=H(lerpH(48,col[0],0.35+k*0.25),100,75-k*14,(0.55-k*0.12)*dv);
+  ctx.shadowColor=H(col[0],100,60,1);ctx.shadowBlur=10;ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ ctx.restore();
+}
+/* ===== Jet de quasar : cylindre d'énergie texturé, en précession ===== */
+function drawJet(cx,cy,r,col,t){
+ var L=Math.max(W,H_)*0.62, w=Math.max(3.5,r*0.20);
+ var tilt=0.18*Math.sin(t/3000)+0.05*Math.sin(t/1100);
+ ctx.save();
+ ctx.translate(cx,cy);
+ ctx.rotate(-0.14+tilt);
+ drawBeam(L*1.0,w,col,t,1);
+ drawBeam(L*0.86,w*0.9,col,t+900,-1);
+ ctx.restore();
+}
+function drawBeam(len,w,col,t,dir){
+ ctx.save();
+ ctx.scale(1,dir);   /* dir=1 vers le haut, -1 vers le bas */
+ var g=ctx.createLinearGradient(0,0,0,-len);
+ g.addColorStop(0,H(col[0],100,96,0.95));
+ g.addColorStop(0.10,H(col[0],100,84,0.80));
+ g.addColorStop(0.45,H(col[0],100,70,0.42));
+ g.addColorStop(0.78,H(col[0],100,62,0.18));
+ g.addColorStop(1,H(col[0],100,58,0));
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.moveTo(-w,0);
+ ctx.quadraticCurveTo(-w*0.52,-len*0.5,-w*0.10,-len);
+ ctx.quadraticCurveTo(0,-len*1.05,w*0.10,-len);
+ ctx.quadraticCurveTo(w*0.52,-len*0.5,w,0);
+ ctx.closePath();ctx.fill();
+ /* coeur blanc */
+ var g2=ctx.createLinearGradient(0,0,0,-len*0.92);
+ g2.addColorStop(0,'rgba(255,255,255,0.95)');
+ g2.addColorStop(0.4,'rgba(255,255,255,0.5)');
+ g2.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=g2;
+ ctx.beginPath();
+ ctx.moveTo(-w*0.33,0);
+ ctx.quadraticCurveTo(-w*0.15,-len*0.5,-w*0.03,-len*0.9);
+ ctx.quadraticCurveTo(0,-len*0.95,w*0.03,-len*0.9);
+ ctx.quadraticCurveTo(w*0.15,-len*0.5,w*0.33,0);
+ ctx.closePath();ctx.fill();
+ /* texture cylindrique : anneaux qui défilent le long du jet */
+ for(var k=0;k<8;k++){
+  var yy=-(((t*0.05+k*len/8)%len));
+  var p=-yy/len;
+  var ww=w*(1-p*0.86);
+  ctx.globalAlpha=0.10+0.30*(1-p);
+  ctx.strokeStyle='rgba(255,255,255,0.9)';
+  ctx.lineWidth=Math.max(1,ww*0.11);
+  ctx.beginPath();ctx.ellipse(0,yy,ww*0.94,ww*0.28,0,0,6.283);ctx.stroke();
+ }
+ /* filaments */
+ for(var f=0;f<5;f++){
+  var off=(f-2)/2.4;
+  ctx.globalAlpha=0.16;
+  ctx.strokeStyle=H(col[0],100,92,1);
+  ctx.lineWidth=Math.max(1,w*0.06);
+  ctx.beginPath();
+  ctx.moveTo(off*w*0.56,0);
+  ctx.quadraticCurveTo(off*w*0.34,-len*0.5,off*w*0.06,-len*0.96);
+  ctx.stroke();
+ }
+ /* noeuds lumineux */
+ for(var m=0;m<4;m++){
+  var ny=-(((t*0.062+m*len/4.2)%(len*0.96)));
+  var np=-ny/len, rw=w*(1-np*0.84);
+  var gg=ctx.createRadialGradient(0,ny,0,0,ny,Math.max(2,rw*2.4));
+  gg.addColorStop(0,'rgba(255,255,255,0.80)');
+  gg.addColorStop(0.5,H(col[0],100,82,0.35));
+  gg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gg;
+  ctx.beginPath();ctx.arc(0,ny,Math.max(2,rw*2.4),0,6.283);ctx.fill();
+ }
+ /* base surchauffée */
+ var bg=ctx.createRadialGradient(0,0,0,0,0,w*3);
+ bg.addColorStop(0,'rgba(255,255,255,0.95)');
+ bg.addColorStop(0.45,H(col[0],100,85,0.5));
+ bg.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,w*3,0,6.283);ctx.fill();
+ ctx.globalAlpha=1;
+ ctx.restore();
+}
+
+/* ===== Laser de quasar : faisceau cohérent ultra-fin =====
+   Il remplace le jet large au palier Quasar : coeur blanc, couronne
+   colorée, pulses qui filent vers l'extérieur et aigrettes au pied. */
+function drawLaser(cx,cy,r,col,t){
+ var L=Math.max(W,H_)*0.95,w=Math.max(2,r*0.085);
+ var tilt=0.10*Math.sin(t/2600)+0.04*Math.sin(t/830);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.16+tilt);
+ var i,d;
+ for(d=-1;d<=1;d+=2){
+  ctx.save();ctx.scale(1,d);
+  /* halo du faisceau */
+  var g=ctx.createLinearGradient(0,0,0,-L);
+  g.addColorStop(0,H(col[0],100,90,0.55));
+  g.addColorStop(0.55,H(col[0],100,72,0.22));
+  g.addColorStop(1,H(col[0],100,62,0));
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.moveTo(-w*2.4,0);ctx.lineTo(-w*0.55,-L);ctx.lineTo(w*0.55,-L);ctx.lineTo(w*2.4,0);ctx.closePath();ctx.fill();
+  /* coeur blanc */
+  var g2=ctx.createLinearGradient(0,0,0,-L);
+  g2.addColorStop(0,'rgba(255,255,255,0.98)');
+  g2.addColorStop(0.5,'rgba(255,255,255,0.55)');
+  g2.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g2;ctx.fillRect(-w*0.55,0,w*1.1,-L);
+  /* pulses lumineux le long du rayon */
+  for(i=0;i<5;i++){
+   var u=((t*0.00042+i*0.2)%1),yy=-L*u,aa=(1-u)*0.9,ww=w*(1+u*0.9);
+   ctx.fillStyle='rgba(255,255,255,'+aa.toFixed(3)+')';
+   ctx.fillRect(-ww*0.9,yy,ww*1.8,Math.max(2,L*0.018));
+  }
+  ctx.restore();
+ }
+ /* lentille de sortie : éclat blanc au pied du faisceau */
+ var fl=ctx.createRadialGradient(0,0,0,0,0,w*7);
+ fl.addColorStop(0,'rgba(255,255,255,0.95)');
+ fl.addColorStop(0.35,H(col[0],100,84,0.42));
+ fl.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=fl;ctx.beginPath();ctx.arc(0,0,w*7,0,6.283);ctx.fill();
+ /* aigrettes de diffraction */
+ ctx.strokeStyle='rgba(255,246,214,0.55)';ctx.lineWidth=Math.max(1,w*0.35);
+ for(i=0;i<4;i++){
+  var an=i*Math.PI/2+0.4,rr=w*7*(0.62+0.38*Math.sin(t/240+i));
+  ctx.beginPath();ctx.moveTo(Math.cos(an)*w*1.2,Math.sin(an)*w*1.2);ctx.lineTo(Math.cos(an)*rr,Math.sin(an)*rr);ctx.stroke();
+ }
+ ctx.restore();
+}
+
+/* ===== Galaxies : rendu hors-écran, additif, bras + poussière ===== */
+var galCache={};
+function mul32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function galStar(g,x,y,s,col,a){g.globalAlpha=a;g.fillStyle=col;g.beginPath();g.arc(x,y,s,0,6.283);g.fill();}
+function galGlow(g,x,y,r,col,a){
+ var q=g.createRadialGradient(x,y,0,x,y,r);
+ q.addColorStop(0,col.replace('ALPHA',a.toFixed(2)));
+ q.addColorStop(0.45,col.replace('ALPHA',(a*0.45).toFixed(2)));
+ q.addColorStop(1,col.replace('ALPHA','0'));
+ g.globalAlpha=1;g.fillStyle=q;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();
+}
+/* La galaxie est dessinée une seule fois dans un canvas hors-écran :
+   halo diffus -> bandes de poussière -> étoiles en mode additif -> noyau.
+   Chaque frame ne fait plus qu'un drawImage tourné, donc c'est fluide. */
+function buildGalaxy(type,R){
+ var pad=Math.round(R*0.12),size=Math.max(90,Math.round((R+pad)*2));
+ var off=document.createElement('canvas');off.width=size;off.height=size;
+ var g=off.getContext('2d');
+ var rnd=mul32(7919+type*104729);
+ g.save();g.translate(size/2,size/2);
+
+ if(type===4){ /* amas : galaxies imbriquées + gaz chaud */
+  var subs=[{x:-0.36,y:-0.14,s:0.52,t:1},{x:0.32,y:0.24,s:0.44,t:2},{x:-0.04,y:0.42,s:0.30,t:1},{x:0.38,y:-0.32,s:0.24,t:2},{x:-0.26,y:0.36,s:0.22,t:1},{x:0.06,y:-0.44,s:0.20,t:3}];
+  var hg=g.createRadialGradient(0,0,0,0,0,R*1.04);
+  hg.addColorStop(0,'rgba(255,214,150,0.20)');
+  hg.addColorStop(0.45,'rgba(200,170,255,0.10)');
+  hg.addColorStop(1,'rgba(120,90,255,0)');
+  g.fillStyle=hg;g.beginPath();g.arc(0,0,R*1.04,0,6.283);g.fill();
+  g.globalCompositeOperation='lighter';
+  for(var si=0;si<subs.length;si++){
+   var sb=subs[si],sc=buildGalaxy(sb.t,Math.round(R*sb.s));
+   g.drawImage(sc,sb.x*R-sc.width/2,sb.y*R-sc.height/2);
+  }
+  g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  g.restore();return off;
+ }
+
+ var tilt=(type===2)?0.78:0.58;
+ g.scale(1,tilt);
+
+ /* halo : lumière non résolue */
+ var halo=g.createRadialGradient(0,0,R*0.01,0,0,R*1.06);
+ halo.addColorStop(0,'rgba(255,246,226,0.70)');
+ halo.addColorStop(0.14,'rgba(255,232,196,0.34)');
+ halo.addColorStop(0.40,'rgba(190,205,255,0.16)');
+ halo.addColorStop(0.72,'rgba(140,170,255,0.06)');
+ halo.addColorStop(1,'rgba(110,140,255,0)');
+ g.fillStyle=halo;g.beginPath();g.arc(0,0,R*1.06,0,6.283);g.fill();
+
+ var i,k,q,u,r,a,x,y,s,t,rr,arm,n,cl,c0,pass;
+ function armAngle(rr,k2){return Math.log(rr/(0.055*R))/0.42+k2*Math.PI;}
+
+ if(type===1){
+  /* --- spirale : 2 bras log, poussière sombre, nœuds HII --- */
+  g.globalCompositeOperation='source-over';g.lineCap='round';
+  for(k=0;k<2;k++){
+   for(pass=0;pass<2;pass++){
+    g.beginPath();
+    for(q=0;q<=60;q++){
+     u=q/60;r=R*(0.14+0.84*u);
+     a=armAngle(r,k)+(pass?0.20:-0.20);
+     x=Math.cos(a)*r;y=Math.sin(a)*r;
+     if(q===0)g.moveTo(x,y);else g.lineTo(x,y);
+    }
+    g.lineWidth=R*(pass?0.085:0.14);
+    g.strokeStyle='rgba(9,3,18,'+(pass?0.60:0.44)+')';
+    g.stroke();
+   }
+  }
+  /* lueur bleutée le long des bras */
+  g.globalCompositeOperation='lighter';
+  for(k=0;k<2;k++){
+   for(i=0;i<30;i++){
+    u=i/30;r=R*(0.14+0.84*u);
+    a=armAngle(r,k)+(rnd()-0.5)*0.10;
+    galGlow(g,Math.cos(a)*r,Math.sin(a)*r,R*(0.10+0.05*(1-u)),'rgba(150,195,255,ALPHA)',0.07+0.07*(1-u));
+   }
+  }
+  /* étoiles des bras */
+  n=2600;
+  for(i=0;i<n;i++){
+   u=Math.pow(rnd(),0.55);r=R*(0.10+0.90*u);
+   arm=i%2;
+   a=armAngle(r,arm)+(rnd()+rnd()-1)*0.30*(0.40+u*1.2);
+   rr=r*(1+(rnd()-0.5)*0.09);
+   x=Math.cos(a)*rr;y=Math.sin(a)*rr;
+   s=(0.45+rnd()*1.35)*(R/170);
+   t=rnd();
+   galStar(g,x,y,s,t<0.13?'#ffb0e2':(t<0.48?'#cfe3ff':(t<0.84?'#ffffff':'#ffe9c0')),0.16+rnd()*0.60);
+  }
+  /* nœuds de formation d'étoiles */
+  for(i=0;i<34;i++){
+   r=R*(0.20+Math.pow(rnd(),0.75)*0.76);
+   arm=i%2;a=armAngle(r,arm)+(rnd()-0.5)*0.22;
+   galGlow(g,Math.cos(a)*r,Math.sin(a)*r,R*(0.030+rnd()*0.045),'rgba(255,110,180,ALPHA)',0.30+rnd()*0.26);
+  }
+  /* bulbe */
+  galGlow(g,0,0,R*0.26,'rgba(255,224,166,ALPHA)',0.50);
+  for(i=0;i<760;i++){
+   r=R*0.28*Math.pow(rnd(),0.55);a=rnd()*6.283;
+   galStar(g,Math.cos(a)*r,Math.sin(a)*r,(0.5+rnd()*1.2)*(R/170),'#ffe9b8',0.22+rnd()*0.55);
+  }
+ }else if(type===2){
+  /* --- elliptique : profil lisse, teintes chaudes --- */
+  g.globalCompositeOperation='lighter';
+  for(i=0;i<1900;i++){
+   u=Math.pow(rnd(),0.55);r=R*u;a=rnd()*6.283;
+   s=(0.5+rnd()*1.2)*(R/170);
+   t=rnd();
+   galStar(g,Math.cos(a)*r,Math.sin(a)*r,s,t<0.50?'#ffd9a0':(t<0.84?'#fff4d8':'#ffffff'),0.12+rnd()*0.42);
+  }
+  galGlow(g,0,0,R*0.46,'rgba(255,220,170,ALPHA)',0.55);
+  for(i=0;i<14;i++){
+   r=R*(0.10+rnd()*0.66);a=rnd()*6.283;
+   galGlow(g,Math.cos(a)*r,Math.sin(a)*r,R*0.10,'rgba(255,214,160,ALPHA)',0.10);
+  }
+ }else{
+  /* --- irrégulière : amas décentrés + barre --- */
+  g.globalCompositeOperation='lighter';
+  cl=[{x:-0.32,y:-0.18,s:0.44},{x:0.32,y:0.10,s:0.38},{x:0.02,y:0.36,s:0.32}];
+  for(i=0;i<1900;i++){
+   c0=cl[i%3];
+   u=Math.pow(rnd(),0.55)*c0.s;r=R*u;a=rnd()*6.283;
+   x=Math.cos(a)*r+c0.x*R;y=Math.sin(a)*r+c0.y*R;
+   s=(0.5+rnd()*1.3)*(R/170);t=rnd();
+   galStar(g,x,y,s,t<0.22?'#9fd8ff':(t<0.58?'#ff9fd8':(t<0.82?'#ffffff':'#ffe3b0')),0.15+rnd()*0.55);
+  }
+  for(i=0;i<16;i++){
+   c0=cl[i%3];r=R*rnd()*0.5;a=rnd()*6.283;
+   galGlow(g,Math.cos(a)*r+c0.x*R,Math.sin(a)*r+c0.y*R,R*0.10,'rgba(150,190,255,ALPHA)',0.16);
+  }
+  for(i=0;i<420;i++){
+   r=R*0.30*Math.pow(rnd(),0.6);a=(rnd()-0.5)*0.9;
+   galStar(g,Math.cos(a)*r*1.9,Math.sin(a)*r*0.5,(0.5+rnd()*1.2)*(R/170),'#ffe0a8',0.20+rnd()*0.50);
+  }
+ }
+ /* noyau brillant */
+ g.globalCompositeOperation='lighter';g.globalAlpha=1;
+ var core=g.createRadialGradient(0,0,0,0,0,R*0.19);
+ core.addColorStop(0,'rgba(255,255,250,0.95)');
+ core.addColorStop(0.25,'rgba(255,242,210,0.55)');
+ core.addColorStop(0.60,'rgba(255,214,150,0.14)');
+ core.addColorStop(1,'rgba(255,200,130,0)');
+ g.fillStyle=core;g.beginPath();g.arc(0,0,R*0.19,0,6.283);g.fill();
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;
+ g.restore();
+ return off;
+}
+
+/* ===== Trous noirs custom au cœur des galaxies =====
+   Chaque palier galactique a son propre noyau : couleur, taille, disque et jets. */
+var GALHOLE={1:{h:266,jet:0,s:0.058},2:{h:34,jet:0,s:0.050},3:{h:318,jet:0,s:0.052},4:{h:44,jet:1,s:0.075}};
+function galHoleR(type){var cfg=GALHOLE[type]||GALHOLE[1];return Math.max(6,Math.min(W,H_)*cfg.s);}
+function drawGalJets(cx,cy,type,t){
+ var cfg=GALHOLE[type]||GALHOLE[1];
+ if(!cfg.jet)return;
+ var rr=galHoleR(type);
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.10+0.08*Math.sin(t/3200));
+ drawBeam(Math.min(W,H_)*1.05,Math.max(2,rr*0.34),[cfg.h,95,66],t,1);
+ drawBeam(Math.min(W,H_)*0.86,Math.max(2,rr*0.30),[cfg.h,95,66],t+700,-1);
+ ctx.restore();
+}
+function drawGalCore(cx,cy,type,t){
+ var cfg=GALHOLE[type]||GALHOLE[1];
+ var r=galHoleR(type),hue=cfg.h,i,k,rad,a,px,py;
+ /* couronne */
+ var cg=ctx.createRadialGradient(cx,cy,r*0.8,cx,cy,r*3.6);
+ cg.addColorStop(0,H(hue,100,82,0.55));
+ cg.addColorStop(0.40,H(hue,100,62,0.18));
+ cg.addColorStop(1,H(hue,100,50,0));
+ ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,r*3.6,0,6.283);ctx.fill();
+ /* disque d'accrétion incliné */
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(-0.38);
+ ctx.globalCompositeOperation='lighter';
+ for(k=0;k<3;k++){
+  rad=r*(1.55+k*0.52);
+  ctx.beginPath();ctx.ellipse(0,0,rad,rad*0.30,0,0,6.283);
+  ctx.lineWidth=Math.max(1.6,r*(0.30-k*0.07));
+  ctx.strokeStyle=H(lerpH(28,hue,0.55+k*0.2),100,86-k*14,0.75-k*0.16);ctx.stroke();
+ }
+ for(i=0;i<26;i++){
+  a=t*0.0016+i*0.2417;rad=r*(1.45+(i%5)*0.18);
+  px=Math.cos(a)*rad;py=Math.sin(a)*rad*0.30;
+  ctx.fillStyle=H(lerpH(40,hue,0.65),100,88,0.75);
+  ctx.beginPath();ctx.arc(px,py,Math.max(1.2,r*0.12),0,6.283);ctx.fill();
+ }
+ ctx.globalCompositeOperation='source-over';
+ ctx.restore();
+ /* anneau de photons */
+ ctx.beginPath();ctx.arc(cx,cy,r*1.10,0,6.283);
+ ctx.lineWidth=Math.max(2,r*0.16);ctx.strokeStyle='rgba(255,250,235,0.95)';
+ ctx.shadowColor=H(hue,100,70,1);ctx.shadowBlur=22;ctx.stroke();ctx.shadowBlur=0;
+ /* horizon des événements */
+ ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fillStyle='#000';ctx.fill();
+ ctx.lineWidth=Math.max(2,r*0.10);ctx.strokeStyle='#000';ctx.stroke();
+ /* lentille gravitationnelle */
+ ctx.beginPath();ctx.ellipse(cx,cy-r*1.02,r*0.95,r*0.30,0,Math.PI,6.283);
+ ctx.lineWidth=Math.max(1.5,r*0.12);ctx.strokeStyle=H(hue,100,88,0.55);ctx.stroke();
+ /* surcharge */
+ if(boostT>0){
+  ctx.beginPath();ctx.arc(cx,cy,r*2.2+Math.sin(t/180)*r*0.12,0,6.283);
+  ctx.strokeStyle='rgba(255,216,74,'+(0.5+0.3*Math.sin(t/140))+')';
+  ctx.lineWidth=Math.max(2,r*0.10);ctx.stroke();
+ }
+}
+
+function drawGalaxy(cx,cy,R,type,col,t){
+ var key=type+'|'+Math.round(R*DPR);
+ var bmp=galCache[key]||(galCache[key]=buildGalaxy(type,Math.round(R*DPR)));
+ var half=bmp.width/2/DPR;
+ /* lueur colorée du palier */
+ var q=ctx.createRadialGradient(cx,cy,R*0.05,cx,cy,R*1.08);
+ q.addColorStop(0,H(col[0],90,70,0));
+ q.addColorStop(0.55,H(col[0],85,58,0.10));
+ q.addColorStop(1,H(col[0],80,50,0));
+ ctx.fillStyle=q;ctx.beginPath();ctx.arc(cx,cy,R*1.08,0,6.283);ctx.fill();
+ ctx.save();ctx.translate(cx,cy);
+ ctx.rotate(t*(type===2?0.000006:0.000018));
+ ctx.globalCompositeOperation='lighter';
+ ctx.drawImage(bmp,-half,-half,bmp.width/DPR,bmp.height/DPR);
+ ctx.globalCompositeOperation='source-over';
+ ctx.restore();
+}
+
+function drawHole(r,st,col){
+ var cx=W/2,cy=H_/2,hue=col[0],lig=col[2],now=performance.now();
+ if(st.gal){
+  /* la galaxie occupe l'écran, avec son propre trou noir custom au centre */
+  if(galFade>0.01){
+   ctx.globalAlpha=Math.min(1,galFade);
+   drawGalJets(cx,cy,st.gal,now);
+   drawGalaxy(cx,cy,Math.min(W,H_)*0.62,st.gal,dc,now);
+   drawGalCore(cx,cy,st.gal,now);
+   ctx.globalAlpha=1;
+  }
+  drawNeutAura(cx,cy,galHoleR(st.gal),now);
+  return;
+ }
+ /* retour au palier inférieur : la galaxie se dissipe en tourbillons */
+ if(galExit&&galFade>0.01){
+  ctx.globalAlpha=Math.min(1,galFade);
+  drawGalaxy(cx,cy,Math.min(W,H_)*0.62,galExit,dc,now);
+  drawGalCore(cx,cy,galExit,now);
+  ctx.globalAlpha=1;
+ }
+ if(st.jet&&jetVis>0.01){ctx.globalAlpha=Math.min(1,jetVis);drawJet(cx,cy,r,col,performance.now());ctx.globalAlpha=1;}
+ if(st.laser&&laserVis>0.01){ctx.globalAlpha=Math.min(1,laserVis);drawLaser(cx,cy,r,col,performance.now());ctx.globalAlpha=1;}
+ var hg=ctx.createRadialGradient(cx,cy,r*0.9,cx,cy,r*3);
+ hg.addColorStop(0,H(hue,100,lig,0.5));hg.addColorStop(1,H(hue,100,lig-12,0));
+ ctx.fillStyle=hg;ctx.beginPath();ctx.arc(cx,cy,r*3,0,6.283);ctx.fill();
+ var showDisk=(st.d>0||diskVis>0.01)&&!st.gal;
+ if(showDisk)drawDiskHalf(cx,cy,r,st,col,false);
+ ctx.beginPath();ctx.arc(cx,cy,r*1.12,0,6.283);ctx.lineWidth=Math.max(2,r*0.07);
+ ctx.strokeStyle=H(hue,100,88,0.95);ctx.shadowColor=H(hue,100,70,1);ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fillStyle='#000';ctx.fill();
+ ctx.lineWidth=Math.max(3,r*0.05);ctx.strokeStyle='#000';ctx.stroke();
+ if(showDisk)drawDiskHalf(cx,cy,r,st,col,true);
+ ctx.fillStyle='rgba(255,255,255,0.1)';ctx.beginPath();ctx.ellipse(cx-r*0.35,cy-r*0.4,r*0.2,r*0.08,-0.6,0,6.283);ctx.fill();
+ /* anneau harmonique : le rythme des taps se lit autour de l'horizon */
+ if(harm>0.5){
+  var hk=Math.min(1,harm/BAL.harmCap);
+  ctx.beginPath();ctx.arc(cx,cy,r*(1.28+0.05*Math.sin(performance.now()/130)),0,6.283);
+  ctx.strokeStyle='rgba(154,240,255,'+(0.10+0.32*hk).toFixed(3)+')';
+  ctx.lineWidth=Math.max(1.5,r*0.07);ctx.stroke();
+ }
+ /* cadeau stellaire en attente : deux arcs dorés autour de l'horizon */
+ if(S.gift){
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(performance.now()*0.0012);
+  ctx.strokeStyle='rgba(255,216,74,0.8)';ctx.lineWidth=Math.max(2,r*0.06);
+  ctx.beginPath();ctx.arc(0,0,r*1.62,0.2,2.2);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,r*1.62,3.4,5.4);ctx.stroke();
+  ctx.restore();
+ }
+ /* aura de surcharge */
+ if(boostT>0){
+  ctx.beginPath();ctx.arc(cx,cy,r*1.35+Math.sin(performance.now()/180)*r*0.05,0,6.283);
+  ctx.strokeStyle='rgba(255,216,74,'+(0.5+0.3*Math.sin(performance.now()/140))+')';
+  ctx.lineWidth=Math.max(2,r*0.05);ctx.stroke();
+ }
+ drawNeutAura(cx,cy,r,now);
+}
+/* ===== Aura bleu clair laissée par un pulsar désintégré ===== */
+function drawNeutAura(cx,cy,r,t){
+ if(blueGlow<=0)return;
+ var k=Math.min(1,blueGlow);
+ ctx.save();
+ ctx.beginPath();ctx.arc(cx,cy,r*(1.12+0.05*Math.sin(t/200)),0,6.283);
+ ctx.strokeStyle='rgba(186,232,255,'+(0.55*k).toFixed(3)+')';
+ ctx.lineWidth=Math.max(2,r*0.16);ctx.shadowColor='#9fd8ff';ctx.shadowBlur=26;ctx.stroke();
+ ctx.beginPath();ctx.arc(cx,cy,r*(1.38+0.04*Math.cos(t/260)),0,6.283);
+ ctx.strokeStyle='rgba(150,220,255,'+(0.26*k).toFixed(3)+')';
+ ctx.lineWidth=Math.max(1.5,r*0.08);ctx.shadowBlur=12;ctx.stroke();
+ ctx.restore();ctx.shadowBlur=0;
+}
+
+/* ===== Absorption en spirale : la matière tombe vers l'horizon ===== */
+function spawnAbsorb(x,y,n,hue){
+ if(!S.opt.fx)n=Math.ceil(n/3);
+ n=Math.max(1,Math.round(n*pq().abs));
+ var cx=W/2,cy=H_/2,dx=x-cx,dy=y-cy;
+ var r0=Math.max(10,Math.hypot(dx,dy)),a0=Math.atan2(dy,dx);
+ for(var i=0;i<n;i++){
+  absorbP.push({a:a0+(Math.random()-0.5)*1.1,r:r0*(0.62+Math.random()*0.55),
+   h:hue+(Math.random()*40-20),life:1,s:1.2+Math.random()*2.2,da:0.06+Math.random()*0.09});
+ }
+}
+function drawAbsorb(dtF){
+ if(!absorbP.length)return;
+ var cx=W/2,cy=H_/2,i;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(i=absorbP.length-1;i>=0;i--){
+  var p=absorbP[i];
+  var sp=1+16/Math.max(8,p.r);
+  p.a+=p.da*sp*dtF*18;
+  p.r=Math.max(4,p.r-(8+p.r*0.22)*dtF);
+  p.life-=dtF*0.32;
+  if(p.life<=0||p.r<=4.5){absorbP.splice(i,1);continue;}
+  var x=cx+Math.cos(p.a)*p.r,y=cy+Math.sin(p.a)*p.r*0.78;
+  var ta=p.a-p.da*sp*4,tr=p.r+6+p.life*14;
+  var tx=cx+Math.cos(ta)*tr,ty=cy+Math.sin(ta)*tr*0.78;
+  ctx.strokeStyle=H(p.h,100,80,0.6*p.life);
+  ctx.lineWidth=Math.max(1,p.s*p.life*1.2);
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+  ctx.fillStyle=H(p.h,100,92,0.9*p.life);
+  ctx.beginPath();ctx.arc(x,y,Math.max(0.7,p.s*0.55*p.life+0.3),0,6.283);ctx.fill();
+ }
+ ctx.restore();ctx.globalAlpha=1;
+}
+
+/* ===== Transition galaxie : la poussière s'enroule (dir=1) ou est
+   violemment expulsée en spirales (dir=-1). ===== */
+function startGalAnim(dir){
+ galAnim={dir:dir,t0:performance.now(),dur:dir>0?2300:2100};
+ galP=[];
+ var hi=[265,200,45,320,185],ho=[265,25,330,200,50];
+ var n=S.opt.fx?(dir>0?170:190):40,i,big=Math.min(W,H_);
+ for(i=0;i<n;i++){
+  galP.push({a:Math.random()*6.283,
+   r0:dir>0?big*(0.55+Math.random()*0.6):10+Math.random()*24,
+   r1:dir>0?8:big*(0.70+Math.random()*0.6),
+   u:Math.random()*0.3,dur:1.6+Math.random()*1.0,
+   h:(dir>0?hi:ho)[i%5],s:1+Math.random()*2.6,turns:1.1+Math.random()*1.5});
+ }
+}
+function drawGalAnim(dtF){
+ if(!galAnim)return;
+ var k=(performance.now()-galAnim.t0)/galAnim.dur;
+ if(k>=1){galAnim=null;galP=[];return;}
+ var dir=galAnim.dir,cx=W/2,cy=H_/2,R=Math.min(W,H_)*0.8,i;
+ var veil=dir>0?Math.min(1,k*2.2):Math.max(0,1-k*1.5);
+ if(veil>0.01){
+  var vg=ctx.createRadialGradient(cx,cy,R*0.04,cx,cy,R);
+  vg.addColorStop(0,'rgba(200,160,255,'+(0.18*veil).toFixed(3)+')');
+  vg.addColorStop(0.55,'rgba(130,95,225,'+(0.11*veil).toFixed(3)+')');
+  vg.addColorStop(1,'rgba(60,40,140,0)');
+  ctx.fillStyle=vg;ctx.beginPath();ctx.arc(cx,cy,R,0,6.283);ctx.fill();
+ }
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ for(i=galP.length-1;i>=0;i--){
+  var p=galP[i];
+  p.u+=dtF/p.dur;
+  if(p.u>=1){galP.splice(i,1);continue;}
+  var e=dir>0?Math.pow(p.u,0.8):Math.pow(p.u,1.5);
+  var r=p.r0+(p.r1-p.r0)*e;
+  var a=p.a+dir*p.turns*6.283*e;
+  var x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*0.74;
+  var e2=Math.max(0,e-0.07),r2=p.r0+(p.r1-p.r0)*e2,a2=p.a+dir*p.turns*6.283*e2;
+  var tx=cx+Math.cos(a2)*r2,ty=cy+Math.sin(a2)*r2*0.74;
+  var al=(dir>0?Math.min(1,(1-p.u)*2.6):(1-p.u))*0.85;
+  ctx.strokeStyle=H(p.h,100,80,al);
+  ctx.lineWidth=Math.max(1,p.s*(0.4+0.6*p.u));
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+  ctx.fillStyle=H(p.h,100,93,al);
+  ctx.beginPath();ctx.arc(x,y,Math.max(0.8,p.s*0.55),0,6.283);ctx.fill();
+ }
+ ctx.restore();ctx.globalAlpha=1;
+ if(dir<0&&k<0.16){
+  ctx.fillStyle='rgba(255,224,186,'+((1-k/0.16)*0.45).toFixed(3)+')';
+  ctx.fillRect(0,0,W,H_);
+ }
+}
+
+/* ===== Transition de palier =====
+   Une seule grammaire pour tous les paliers, pour supprimer l'effet "cut" :
+   flash court, front d'onde qui balaie l'écran, traînées radiales, matière
+   aspirée et bandeau "PALIER n". Montée = expansion + aspiration,
+   descente = tout se replie vers l'horizon. */
+function startStageTrans(dir,from,to){
+ var now=performance.now(),M=Math.min(W,H_),i;
+ if(trSt&&now-trSt.t0<520)return;   /* évite le stroboscope près d'un seuil */
+ var hue=(STAGES[to]?STAGES[to].c[0]:(dc?dc[0]:270));
+ var gal=!!((STAGES[to]&&STAGES[to].gal)||(STAGES[from]&&STAGES[from].gal));
+ var n=S.opt.fx?(gal?20:40):12;
+ trSt={dir:dir,to:to,h:hue,gal:gal,t0:now,dur:dir>0?1600:1400,rings:[],streaks:[]};
+ var nr=dir>0?3:2;
+ for(i=0;i<nr;i++)trSt.rings.push({delay:i*150,life:dir>0?900:780,amp:1.05+i*0.18});
+ for(i=0;i<n;i++)trSt.streaks.push({a:Math.random()*6.283,u:-Math.random()*0.35,
+  dur:0.5+Math.random()*0.45,len:0.10+Math.random()*0.20,
+  w:0.8+Math.random()*2,h:hue+(Math.random()*80-40)});
+ if(S.opt.fx)warp=Math.max(warp,dir>0?0.8:0.55);
+ pulse=Math.max(pulse,dir>0?1:0.55);
+ spinBoost=1;   /* les particules orbitales accélèrent fortement puis se calment */
+ /* la matière tombe vers l'horizon pendant la montée */
+ if(dir>0){
+  var cx=W/2,cy=H_/2;
+  for(i=0;i<3;i++){
+   var a=Math.random()*6.283,rr=M*(0.34+Math.random()*0.26);
+   spawnAbsorb(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.80,gal?12:20,hue);
+  }
+ }
+}
+function drawStageTrans(dtF){
+ if(!trSt)return;
+ var now=performance.now(),k=(now-trSt.t0)/trSt.dur;
+ if(k>=1){trSt=null;return;}
+ var dir=trSt.dir,cx=W/2,cy=H_/2,R=Math.max(W,H_)*0.72,i;
+ ctx.save();
+ /* voile coloré : il masque le changement de décor (disque, jet, galaxie) */
+ var veil=Math.sin(Math.min(1,k)*Math.PI);
+ if(veil>0.01){
+  var vg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.05);
+  vg.addColorStop(0,H(trSt.h,100,72,0.26*veil));
+  vg.addColorStop(0.5,H(trSt.h,90,58,0.12*veil));
+  vg.addColorStop(1,H(trSt.h,90,45,0));
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H_);
+ }
+ if(k<0.12){ctx.fillStyle='rgba(255,255,255,'+(0.30*(1-k/0.12)).toFixed(3)+')';ctx.fillRect(0,0,W,H_);}
+ /* traînées radiales */
+ ctx.globalCompositeOperation='lighter';
+ for(i=0;i<trSt.streaks.length;i++){
+  var s=trSt.streaks[i];s.u+=dtF/s.dur;
+  if(s.u<0||s.u>1)continue;
+  var e=dir>0?Math.pow(s.u,0.75):1-Math.pow(1-s.u,0.75);
+  var rad=dir>0?R*(0.06+0.95*e):R*(1.18-0.95*e);
+  var len=R*s.len*(1-0.35*s.u);
+  var x=cx+Math.cos(s.a)*rad,y=cy+Math.sin(s.a)*rad*0.9;
+  var x2=cx+Math.cos(s.a)*(rad+(dir>0?len:-len)),y2=cy+Math.sin(s.a)*(rad+(dir>0?len:-len))*0.9;
+  var al=(1-Math.abs(s.u-0.45)/0.55)*0.55;if(al<0)al=0;
+  ctx.strokeStyle=H(s.h,100,86,al);ctx.lineWidth=s.w;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+ }
+ ctx.globalCompositeOperation='source-over';
+ /* fronts d'onde */
+ for(i=0;i<trSt.rings.length;i++){
+  var g=trSt.rings[i],kk=(now-trSt.t0-g.delay)/g.life;
+  if(kk<0||kk>1)continue;
+  var ee=dir>0?1-Math.pow(1-kk,2.4):Math.pow(1-kk,2.4);
+  var rr=R*(dir>0?0.10+1.15*ee*g.amp:1.28-1.10*ee);
+  var aa=(1-kk)*0.55;
+  ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);
+  ctx.lineWidth=Math.max(2,R*0.045*(1-kk*0.6));
+  ctx.strokeStyle=H(trSt.h,100,80,aa);
+  ctx.shadowColor=H(trSt.h,100,65,1);ctx.shadowBlur=26;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,rr*0.96,0,6.283);
+  ctx.lineWidth=Math.max(1,R*0.012*(1-kk));
+  ctx.strokeStyle='rgba(255,255,255,'+(aa*0.85).toFixed(3)+')';ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ /* bandeau de palier */
+ var bt=(now-trSt.t0)/(dir>0?1000:900);
+ if(bt<1){
+  var pop=1+0.45*Math.pow(1-Math.min(1,bt*2.6),2);
+  var ba=Math.min(1,bt*4)*(1-Math.max(0,(bt-0.62)/0.38));
+  if(ba>0.01){
+   var label=(dir>0?'▲ PALIER ':'▼ PALIER ')+(trSt.to+1);
+   var fsz=Math.max(11,Math.min(20,R*0.062));
+   ctx.save();
+   ctx.globalAlpha=ba;ctx.translate(cx,H_*0.79);ctx.scale(pop,pop);
+   ctx.font='900 '+fsz.toFixed(1)+'px system-ui,-apple-system,"Segoe UI",sans-serif';
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   var tw=ctx.measureText(label).width;
+   ctx.fillStyle='rgba(8,2,20,0.55)';ctx.fillRect(-tw/2-9,-fsz*0.80,tw+18,fsz*1.2);
+   ctx.strokeStyle=H(trSt.h,100,80,ba);ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.moveTo(-tw/2-9,-fsz*0.80);ctx.lineTo(tw/2+9,-fsz*0.80);
+   ctx.moveTo(-tw/2-9,fsz*0.40);ctx.lineTo(tw/2+9,fsz*0.40);ctx.stroke();
+   ctx.fillStyle='#fff';ctx.shadowColor=H(trSt.h,100,70,1);ctx.shadowBlur=14;
+   ctx.fillText(label,0,-fsz*0.20);
+   ctx.restore();ctx.shadowBlur=0;
+  }
+ }
+ ctx.restore();ctx.globalAlpha=1;
+}
+
+/* ===== Apparition du trou noir =====
+   Au lancement et après chaque implosion, la matière s'effondre en spirale,
+   un flash blanc ouvre l'horizon, puis des ondes de choc et des éclats
+   s'éloignent pendant que le rayon se stabilise. */
+function startBhBirth(){bhBirth={t0:performance.now(),dur:2800,seed:Math.random()*6.283};}
+function birthScale(now){
+ if(!bhBirth)return 1;
+ var k=(now-bhBirth.t0)/bhBirth.dur;
+ if(!isFinite(k)||k<0)k=0;   /* le timestamp rAF peut précéder performance.now() */
+ if(k>=1){bhBirth=null;return 1;}
+ var open=(k-0.34)/0.24;
+ if(open<=0)return 0;
+ if(open>1)open=1;
+ var e=1-Math.pow(1-open,3);
+ return e*(1+0.18*Math.sin(open*Math.PI*1.5)*(1-open));
+}
+function drawBirth(now){
+ if(!bhBirth)return;
+ var k=(now-bhBirth.t0)/bhBirth.dur;
+ if(!isFinite(k)||k<0)k=0;
+ if(k>=1){bhBirth=null;return;}
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),R=Math.max(W,H_),i;
+ /* --- 1. effondrement : la matière tombe en spirale vers un point --- */
+ if(k<0.44){
+  var kk=Math.max(0,Math.min(1,k/0.40)),e=Math.pow(kk,1.7);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(i=0;i<64;i++){
+   var sd=((i*0.6180339887+bhBirth.seed)%1);
+   var a0=sd*6.283,r0=R*(0.30+sd*0.48),turns=1.1+sd*2.4;
+   var rad=Math.max(2,r0*(1-e*0.93)),ang=a0+turns*6.283*e;
+   var x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad*0.78;
+   var prad=rad*1.08,px=cx+Math.cos(ang-0.42*(1-e))*prad,py=cy+Math.sin(ang-0.42*(1-e))*prad*0.78;
+   ctx.strokeStyle=H(i%3?286:44,100,i%3?82:90,(0.20+0.55*e).toFixed(3));
+   ctx.lineWidth=Math.max(1,1.1+2.4*e);
+   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
+  }
+  var cr=Math.max(3,M*0.28*(1-e*0.88));
+  var cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr*2.6);
+  cg.addColorStop(0,'rgba(255,255,255,'+(0.30+0.65*e).toFixed(3)+')');
+  cg.addColorStop(0.42,'rgba(255,236,190,'+(0.22+0.42*e).toFixed(3)+')');
+  cg.addColorStop(1,'rgba(190,120,255,0)');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,cr*2.6,0,6.283);ctx.fill();
+  /* arcs de lentille gravitationnelle autour du coeur comprimé */
+  for(i=0;i<3;i++){
+   var ar=cr*(1.5+i*0.45),aa=bhBirth.seed+i*2.1;
+   ctx.beginPath();ctx.arc(cx,cy,ar,aa,aa+2.5);
+   ctx.strokeStyle='rgba(240,228,255,'+((0.5-i*0.11)*(0.25+e)).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1.5,cr*0.07);ctx.stroke();
+  }
+  ctx.restore();ctx.globalAlpha=1;
+ }
+ /* --- 2. flash, ondes de choc et éclats : l'horizon s'ouvre --- */
+ if(k>=0.30){
+  var k2=Math.min(1,(k-0.30)/0.70),fl=Math.max(0,1-(k-0.30)/0.24);
+  if(fl>0.01){
+   var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,M*0.75);
+   fg.addColorStop(0,'rgba(255,255,255,'+(0.92*fl).toFixed(3)+')');
+   fg.addColorStop(0.38,'rgba(255,240,208,'+(0.50*fl).toFixed(3)+')');
+   fg.addColorStop(1,'rgba(170,120,255,0)');
+   ctx.fillStyle=fg;ctx.fillRect(0,0,W,H_);
+  }
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(i=0;i<4;i++){
+   var rk=Math.min(1,Math.max(0,(k2-i*0.10)/0.72));
+   if(rk<=0)continue;
+   var rr=M*(0.10+rk*0.98);
+   ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);
+   ctx.lineWidth=Math.max(1.5,M*0.030*(1-rk));
+   ctx.strokeStyle=H(i?274:44,100,i?84:92,(0.62*(1-rk)).toFixed(3));
+   ctx.shadowColor='#c9a6ff';ctx.shadowBlur=20;ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(i=0;i<34;i++){
+   var sd2=(i*0.7548776662)%1;
+   var aa2=bhBirth.seed+sd2*6.283,dist=M*(0.10+sd2*1.0)*Math.min(1,k2*1.15);
+   var sx=cx+Math.cos(aa2)*dist,sy=cy+Math.sin(aa2)*dist*0.82;
+   var dx=sx-cx,dy=sy-cy,dl=Math.hypot(dx,dy)||1,tail=M*0.06*(1-k2);
+   ctx.strokeStyle=H(sd2<0.5?286:46,100,90,(0.5*(1-k2)).toFixed(3));
+   ctx.lineWidth=1.6;
+   ctx.beginPath();ctx.moveTo(sx-dx/dl*tail,sy-dy/dl*tail);ctx.lineTo(sx,sy);ctx.stroke();
+  }
+  ctx.restore();
+ }
+}
+
+/* ===== Éclipse gravitationnelle =====
+   Le disque s'assombrit, seule la couronne de l'horizon reste visible.
+   Pendant l'éclipse, tous les gains sont multipliés (BAL.eclipseMul). */
+function drawEclipse(t,r){
+ if(eclT<=0)return;
+ var k=Math.min(1,Math.min(BAL.eclipseDur-eclT,eclT)/1.2);
+ if(k<=0.01)return;
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),i;
+ if(!(r>1))r=M*0.14;
+ ctx.save();
+ var g=ctx.createRadialGradient(cx,cy,M*0.05,cx,cy,M*0.85);
+ g.addColorStop(0,'rgba(3,1,9,0)');
+ g.addColorStop(0.42,'rgba(3,1,9,'+(0.46*k).toFixed(3)+')');
+ g.addColorStop(1,'rgba(3,1,9,'+(0.84*k).toFixed(3)+')');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H_);
+ ctx.globalCompositeOperation='lighter';
+ /* couronne : la lumière du disque contourne l'horizon */
+ ctx.beginPath();ctx.arc(cx,cy,r*1.22,0,6.283);
+ ctx.strokeStyle='rgba(255,240,205,'+(0.75*k).toFixed(3)+')';
+ ctx.lineWidth=Math.max(2,r*0.10);ctx.shadowColor='#ffd9a0';ctx.shadowBlur=26;ctx.stroke();
+ ctx.beginPath();ctx.arc(cx,cy,r*1.46,0,6.283);
+ ctx.strokeStyle='rgba(150,220,255,'+(0.30*k).toFixed(3)+')';
+ ctx.lineWidth=Math.max(1,r*0.05);ctx.stroke();
+ ctx.shadowBlur=0;
+ /* perles de Baily : points aveuglants sur le bord de l'horizon */
+ for(i=0;i<7;i++){
+  var a=t*0.00045+i*0.897,b=M*(0.02+0.012*Math.sin(t/380+i));
+  var px=cx+Math.cos(a)*(r*1.24+b),py=cy+Math.sin(a)*(r*1.24+b);
+  ctx.fillStyle='rgba(255,252,240,'+(0.55*k).toFixed(3)+')';
+  ctx.beginPath();ctx.arc(px,py,Math.max(1.2,r*0.055),0,6.283);ctx.fill();
+ }
+ ctx.restore();
+}
+
+/* ===== Compétences : surcharge quantique, intrication, décohérence ===== */
+function drawQo(t,r){
+ if(!qo)return;
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),i,j;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ if(qo.ph===0){
+  var pr=Math.min(1,qo.t/BAL.qoCharge),tk=Math.min(1,qo.taps/BAL.qoTapGoal);
+  /* anneau de charge qui se remplit autour de l'horizon */
+  ctx.beginPath();ctx.arc(cx,cy,r*2.3,-1.5708,-1.5708+6.283*pr);
+  ctx.lineWidth=Math.max(3,r*0.11);
+  ctx.strokeStyle='rgba(154,240,255,'+(0.55+0.35*tk).toFixed(3)+')';
+  ctx.shadowColor='#9af0ff';ctx.shadowBlur=20;ctx.stroke();ctx.shadowBlur=0;
+  /* anneaux convergents */
+  for(i=0;i<3;i++){
+   var kk=((t*0.0008+i/3)%1),rr=r*(3.4-2.4*kk);
+   ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);
+   ctx.strokeStyle='rgba(198,168,255,'+(0.28*(1-kk)*(0.5+tk)).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1,r*0.045);ctx.stroke();
+  }
+  /* arcs électriques autour du trou noir */
+  var bolts=3+(tk>0.5?2:0);
+  for(i=0;i<bolts;i++){
+   var a0=t*0.003+i*2.1,len=r*(1.3+1.6*tk);
+   ctx.beginPath();ctx.moveTo(cx+Math.cos(a0)*r*1.15,cy+Math.sin(a0)*r*1.15);
+   for(j=1;j<=4;j++){
+    var aa=a0+(Math.random()-0.5)*0.5,rr2=r*1.15+len*j/4;
+    ctx.lineTo(cx+Math.cos(aa)*rr2,cy+Math.sin(aa)*rr2*0.92);
+   }
+   ctx.strokeStyle='rgba(210,190,255,'+(0.35+0.4*tk).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1,r*0.035);ctx.stroke();
+  }
+ }else{
+  var mk=qo.ph===1?1:Math.max(0,1-qo.t/BAL.qoRecover);
+  var spinK=Math.min(1,qoSpinNow()/(BAL.qoSpin||1));
+  var rot=t*0.002*(1+spinK*5);
+  /* bras de vortex qui s'enroulent de plus en plus vite */
+  for(i=0;i<5;i++){
+   var base0=i/5*6.283+rot;
+   ctx.beginPath();
+   for(j=0;j<=26;j++){
+    var u=j/26,rr3=r*(1.05+u*(2.8+spinK*1.8));
+    var an=base0+u*3.6;
+    var px=cx+Math.cos(an)*rr3,py=cy+Math.sin(an)*rr3*0.62;
+    if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+   }
+   ctx.lineWidth=Math.max(1,r*0.05*(1+spinK));
+   ctx.strokeStyle='rgba(170,235,255,'+(0.20+0.40*spinK*mk).toFixed(3)+')';
+   ctx.stroke();
+  }
+  /* onde de choc du déclenchement */
+  if(qoFlash>0.01){
+   var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,M*0.8);
+   fg.addColorStop(0,'rgba(220,250,255,'+(0.55*qoFlash).toFixed(3)+')');
+   fg.addColorStop(0.5,'rgba(140,220,255,'+(0.28*qoFlash).toFixed(3)+')');
+   fg.addColorStop(1,'rgba(120,160,255,0)');
+   ctx.fillStyle=fg;ctx.fillRect(0,0,W,H_);
+  }
+  /* anneau de compte à rebours de la surcharge */
+  if(qo.ph===1){
+   ctx.beginPath();ctx.arc(cx,cy,r*2.7,-1.5708,-1.5708+6.283*(1-qo.t/BAL.qoOverload));
+   ctx.lineWidth=Math.max(2,r*0.06);
+   ctx.strokeStyle='rgba(255,240,190,0.65)';ctx.stroke();
+  }
+ }
+ ctx.restore();ctx.globalAlpha=1;
+}
+function drawQe(t,r){
+ var left=qeLeft();if(left<=0)return;
+ var cx=W/2,cy=H_/2,pulse=0.5+0.5*Math.sin(t/180),i;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ /* deux horizons fantômes reliés par un fil quantique */
+ for(i=0;i<2;i++){
+  var a=t*0.0016+i*Math.PI,rad=r*(1.45+0.10*i+0.05*pulse);
+  var ox=Math.cos(a)*r*0.35,oy=Math.sin(a)*r*0.22;
+  ctx.beginPath();ctx.arc(cx+ox,cy+oy,rad,0,6.283);
+  ctx.lineWidth=Math.max(1.5,r*0.05);
+  ctx.strokeStyle=i?'rgba(255,232,150,0.55)':'rgba(150,240,255,0.55)';
+  ctx.shadowColor=i?'#ffe8a0':'#9af0ff';ctx.shadowBlur=16;ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ ctx.beginPath();ctx.moveTo(cx-r*0.35,cy);ctx.lineTo(cx+r*0.35,cy);
+ ctx.strokeStyle='rgba(230,250,255,'+(0.25+0.35*pulse).toFixed(3)+')';
+ ctx.lineWidth=Math.max(1,r*0.03);ctx.stroke();
+ /* voile doré */
+ var g=ctx.createRadialGradient(cx,cy,r,cx,cy,r*3.2);
+ g.addColorStop(0,'rgba(255,226,140,0)');
+ g.addColorStop(0.5,'rgba(255,226,140,'+(0.06+0.10*pulse).toFixed(3)+')');
+ g.addColorStop(1,'rgba(255,200,90,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r*3.2,0,6.283);ctx.fill();
+ ctx.restore();
+}
+function startDeco(){decoFx={t0:performance.now(),dur:1500};}
+function drawDeco(){
+ if(!decoFx)return;
+ var k=(performance.now()-decoFx.t0)/decoFx.dur;
+ if(k>=1){decoFx=null;return;}
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),i;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ /* ondes qui se contractent violemment */
+ for(i=0;i<5;i++){
+  var kk=Math.max(0,Math.min(1,(k-i*0.07)/0.75));
+  if(kk<=0)continue;
+  var rr=M*(0.95-0.85*kk);
+  ctx.beginPath();ctx.arc(cx,cy,Math.max(2,rr),0,6.283);
+  ctx.lineWidth=Math.max(1,M*0.02*(1-kk));
+  ctx.strokeStyle='rgba(150,240,255,'+(0.5*(1-kk)).toFixed(3)+')';
+  ctx.stroke();
+ }
+ /* éclats verticaux de décohérence */
+ for(i=0;i<14;i++){
+  var a=i*0.449+k*0.8,rr2=M*(0.15+0.7*Math.min(1,k*1.3)),len=M*0.08*(1-k);
+  var x=cx+Math.cos(a)*rr2,y=cy+Math.sin(a)*rr2*0.8;
+  ctx.strokeStyle='rgba(255,240,180,'+(0.45*(1-k)).toFixed(3)+')';
+  ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(x,y-len);ctx.lineTo(x,y+len);ctx.stroke();
+ }
+ ctx.restore();
+ var fl=Math.max(0,1-k*5);
+ if(fl>0){ctx.fillStyle='rgba(220,250,255,'+(0.5*fl).toFixed(3)+')';ctx.fillRect(0,0,W,H_);}
+}
+
+/* ===== Corps célestes errants : étoile, trou noir, galaxie naine ===== */
+function bodyDelaySec(){
+ var cut=Math.max(0.25,1-0.2*pl('pLuck')-0.10*dl('dEvt')-Math.min(0.6,pkSum('oSpawn')));
+ var base=(48-lv('rain')*1.6)*cut;
+ return Math.max(16,base)*(0.75+Math.random()*0.5);
+}
+/* Poids des types : l'étoile vagabonde est toujours là, le trou noir errant
+   n'apparaît qu'à partir d'une masse de quasar (1e8) et la galaxie naine
+   uniquement une fois les paliers galaxie atteints (1e19). */
+function pickBodyType(){
+ var canBh=S.mass>=BAL.mergeMass;
+ var canGal=S.mass>=BAL.galMass;
+ var w=10,r;
+ if(canBh)w+=8;
+ if(canGal)w+=7;
+ r=Math.random()*w;
+ if(r<10)return 'star';
+ if(canBh&&r<18)return 'bh';
+ if(canGal)return 'gal';
+ return 'star';
+}
+function bodyR(b){var m=Math.min(W,H_);return b.type==='gal'?m*0.13:(b.type==='bh'?m*0.055:m*0.034);}
+function spawnBody(){
+ var type=pickBodyType(),m=Math.min(W,H_),r0=m*(0.44+Math.random()*0.18);
+ bodyEnt={type:type,a:Math.random()*6.283,r:r0,r0:r0,u:0,dur:8,spin:Math.random()*6.283,
+  x:W/2,y:H_/2,h:type==='star'?205:(type==='bh'?282:305)};
+   toast('🌀 '+(type==='star'?'Une étoile vagabonde':(type==='bh'?'Un trou noir errant va fusionner':'Une galaxie naine va se désintégrer'))+' — tape-la pour doubler le gain',1);
+}
+function absorbBody(manual){
+ var b=bodyEnt;if(!b)return;
+ bodyEnt=null;bodyTimer=bodyDelaySec();
+ var prod=Math.max(autoVal(),tapVal()*0.35),rew=1,dg=0,txt='';
+ if(b.type==='star'){
+  rew=prod*45;neutT=12;blueGlow=2.4;spawnAbsorb(b.x,b.y,50,200);
+  txt='Étoile désintégrée';
+ }else if(b.type==='bh'){
+  /* fusion avec le trou noir principal : ondes gravitationnelles */
+  rew=prod*320*evtMul();S.merges++;
+  spawnAbsorb(b.x,b.y,120,284);burstAt(36,'#c9a6ff',b.x,b.y);
+  startMergeFx();
+  txt='Trou noir fusionné';
+ }else{
+  /* la galaxie naine se désintègre : gain massif + tourbillon d'expulsion */
+  rew=prod*1600*evtMul();dg=2+Math.floor(stageOf(S.mass)/5);S.dust+=dg;
+  S.discs++;
+  spawnAbsorb(b.x,b.y,170,320);burstAt(60,'#ffd0ff',b.x,b.y);
+  startGalAnim(-1);
+  if(S.opt.fx)warp=Math.max(warp,0.7);
+  txt='Galaxie désintégrée';
+ }
+ if(manual)rew*=2;
+ rew=Math.max(1,rew);
+ var am=(b.type==='gal'?2:1)+ml('mHarvest')+Math.floor(pkSum('oAnti'));
+ S.anti+=am;
+ gain(rew);S.bodies++;
+ floatTxt('+'+fmt(rew)+' · +'+am+' ⚛️',true,b.x,b.y);
+ toast('🌀 '+txt+' ! +'+fmt(rew)+' masse · +'+am+' ⚛️'+(dg?' · +'+dg+' ✨':''));
+ vib(manual?[30,20,40]:[20,30]);
+ render();save();
+}
+function drawBody(t){
+ var b=bodyEnt;if(!b)return;
+ var R=bodyR(b),x=b.x,y=b.y,i;
+ ctx.save();
+ /* halo sombre : le corps se détache du fond galactique */
+ var dh=ctx.createRadialGradient(x,y,R*0.6,x,y,R*2.8);
+ dh.addColorStop(0,'rgba(5,1,13,0.62)');dh.addColorStop(1,'rgba(5,1,13,0)');
+ ctx.fillStyle=dh;ctx.beginPath();ctx.arc(x,y,R*2.8,0,6.283);ctx.fill();
+ if(b.type==='gal'){
+  var sz=Math.round(R*1.7*DPR),key='body'+sz;
+  var bmp=galCache[key]||(galCache[key]=buildGalaxy(1,sz));
+  var half=bmp.width/2/DPR;
+  ctx.globalCompositeOperation='lighter';
+  ctx.save();ctx.translate(x,y);ctx.rotate(t*0.00035);
+  ctx.drawImage(bmp,-half,-half,bmp.width/DPR,bmp.height/DPR);
+  ctx.restore();
+  ctx.globalCompositeOperation='source-over';
+  ctx.beginPath();ctx.arc(x,y,R*0.34,0,6.283);ctx.fillStyle='#000';ctx.fill();
+  ctx.lineWidth=Math.max(1.5,R*0.10);ctx.strokeStyle='#fff6db';
+  ctx.shadowColor='#ffd9a0';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+ }else if(b.type==='bh'){
+  var cg=ctx.createRadialGradient(x,y,R*0.5,x,y,R*3.2);
+  cg.addColorStop(0,H(b.h,100,80,0.55));cg.addColorStop(1,H(b.h,100,50,0));
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(x,y,R*3.2,0,6.283);ctx.fill();
+  ctx.save();ctx.translate(x,y);ctx.rotate(-0.32+b.spin*0.25);
+  for(i=0;i<2;i++){
+   ctx.beginPath();ctx.ellipse(0,0,R*(1.45+i*0.5),R*(1.45+i*0.5)*0.30,0,0,6.283);
+   ctx.lineWidth=Math.max(1.5,R*0.26);ctx.strokeStyle=H(lerpH(28,b.h,0.6+i*0.2),100,84-i*12,0.85-i*0.2);ctx.stroke();
+  }
+  ctx.restore();
+  ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
+  ctx.lineWidth=Math.max(1.5,R*0.12);ctx.strokeStyle='rgba(255,250,235,0.92)';
+  ctx.shadowColor=H(b.h,100,70,1);ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+ }else{
+  var sg=ctx.createRadialGradient(x-R*0.3,y-R*0.34,R*0.08,x,y,R*1.5);
+  sg.addColorStop(0,'#ffffff');sg.addColorStop(0.32,'#eaf8ff');sg.addColorStop(1,H(b.h,100,68,0.95));
+  ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+  var pw=(b.u*2.2)%1;
+  ctx.beginPath();ctx.arc(x,y,R*(1.3+pw*2.4),0,6.283);
+  ctx.strokeStyle=H(b.h,100,88,(0.35*(1-pw)).toFixed(3));ctx.lineWidth=Math.max(1.5,R*0.18);ctx.stroke();
+ }
+ var ta=b.a-0.6,tr=b.r+24;
+ var tx=W/2+Math.cos(ta)*tr,ty=H_/2+Math.sin(ta)*tr*0.74;
+ var mg=ctx.createLinearGradient(tx,ty,x,y);
+ mg.addColorStop(0,'rgba(190,150,255,0)');
+ mg.addColorStop(1,b.type==='star'?'rgba(170,225,255,0.40)':'rgba(210,170,255,0.40)');
+ ctx.strokeStyle=mg;ctx.lineWidth=Math.max(2,R*0.45);
+ ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+ /* anneau de ciblage : un tap absorbe tout de suite et double le gain */
+ ctx.setLineDash([6,6]);ctx.lineWidth=2;
+ ctx.strokeStyle=b.type==='star'?'rgba(150,225,255,0.8)':'rgba(214,180,255,0.8)';
+ ctx.beginPath();ctx.arc(x,y,R*1.14+5,0,6.283);ctx.stroke();
+ ctx.setLineDash([]);
+ ctx.restore();
+}
+
+/* ===== Fusion de trou noir : un second horizon spirale vers le centre ===== */
+function startMergeFx(){mergeFx={t0:performance.now(),dur:1500};}
+function drawMergeFx(){
+ if(!mergeFx)return;
+ var k=(performance.now()-mergeFx.t0)/mergeFx.dur;
+ if(k>=1){mergeFx=null;return;}
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),i;
+ ctx.save();
+ for(i=0;i<4;i++){
+  var kk=(k-i*0.09)/0.72;
+  if(kk<0||kk>1)continue;
+  var rr=M*(0.10+kk*0.78);
+  ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);
+  ctx.lineWidth=Math.max(2,M*0.026*(1-kk));
+  ctx.strokeStyle='rgba(206,182,255,'+(0.55*(1-kk)).toFixed(3)+')';
+  ctx.shadowColor='#c9a6ff';ctx.shadowBlur=18;ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ var u=Math.min(1,k*1.5),rr2=M*0.30*(1-Math.pow(u,1.6)),ang=k*7.5;
+ var hx=cx+Math.cos(ang)*rr2,hy=cy+Math.sin(ang)*rr2*0.74,hr=Math.max(3,M*0.045*(1-0.55*u));
+ if(u<0.99){
+  ctx.beginPath();ctx.arc(hx,hy,hr,0,6.283);ctx.fillStyle='#000';ctx.fill();
+  ctx.lineWidth=Math.max(1.5,hr*0.28);ctx.strokeStyle='rgba(255,250,235,0.9)';ctx.stroke();
+  ctx.beginPath();ctx.ellipse(hx,hy,hr*2.1,hr*0.7,-0.3,0,6.283);
+  ctx.lineWidth=Math.max(1,hr*0.30);ctx.strokeStyle='rgba(200,180,255,0.65)';ctx.stroke();
+ }
+ ctx.restore();
+}
+
+function drawRocks(r){
+ var cx=W/2,cy=H_/2,far=Math.max(W,H_)*0.6;
+ for(var i=rocks.length-1;i>=0;i--){
+  var k=rocks[i];
+  k.a+=0.01*k.ang*(1+(far-k.d)/200);
+  k.d-=(2+(far-k.d)*0.02)*k.sp;
+  var x=cx+Math.cos(k.a)*k.d,y=cy+Math.sin(k.a)*k.d*0.7;
+  k.x=x;k.y=y;
+  if(k.d<r*0.9){
+   var jk=OBJK[k.kind]||OBJK.rock;
+   var hr=k.gold?{v:goldVal()*0.3,c:false}:dmgHit(Math.max(1,autoVal()*0.4*jk.v*objMul()));
+   gain(hr.v);S.rocks++;burst(k.gold?8:3,k.gold?'#ffd84a':jk.col);
+   floatTxt('+'+fmt(hr.v),k.gold||hr.c,x,y);
+   rocks.splice(i,1);continue;
+  }
+  var tr=Math.min(34,k.sz*4);
+  ctx.strokeStyle=k.gold?'rgba(255,216,74,0.4)':(OBJK[k.kind]||OBJK.rock).trail;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(cx+Math.cos(k.a-0.08)*(k.d+tr),cy+Math.sin(k.a-0.08)*(k.d+tr)*0.7);
+  ctx.lineWidth=Math.max(1,k.sz*0.85);ctx.stroke();
+  if(k.gold){
+   ctx.strokeStyle='rgba(255,230,120,'+(0.4+0.3*Math.sin(k.d/12))+')';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(x,y,k.sz+8+3*Math.sin(k.d/10),0,6.283);ctx.stroke();
+   ctx.shadowColor='#ffd84a';ctx.shadowBlur=14;
+  }
+  if(k.kind==='dust'){
+   /* poussière cosmique : petit amas de grains pâles */
+   ctx.fillStyle=OBJK.dust.col;
+   for(var j=0;j<3;j++){
+    var da=k.a+j*0.7+k.ph;
+    ctx.beginPath();ctx.arc(x+Math.cos(da)*k.sz*1.7,y+Math.sin(da)*k.sz*1.3,k.sz*0.72,0,6.283);ctx.fill();
+   }
+  }else if(k.kind==='ice'){
+   /* éclat de glace : losange cyan qui tourne */
+   ctx.save();ctx.translate(x,y);ctx.rotate(k.a+k.ph);
+   ctx.fillStyle=OBJK.ice.col;ctx.beginPath();
+   ctx.moveTo(0,-k.sz*1.7);ctx.lineTo(k.sz,0);ctx.lineTo(0,k.sz*1.7);ctx.lineTo(-k.sz,0);ctx.closePath();ctx.fill();
+   ctx.lineWidth=1.2;ctx.strokeStyle='#000';ctx.stroke();ctx.restore();
+  }else if(k.kind==='gas'){
+   /* volute de gaz : nébuleuse diffuse qui palpite */
+   var gg=ctx.createRadialGradient(x,y,0,x,y,k.sz*2.5);
+   gg.addColorStop(0,'rgba(242,208,255,'+(0.72+0.18*Math.sin(k.ph+k.d/14)).toFixed(2)+')');
+   gg.addColorStop(0.55,'rgba(190,120,255,0.34)');
+   gg.addColorStop(1,'rgba(150,80,255,0)');
+   ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,k.sz*2.5,0,6.283);ctx.fill();
+  }else if(k.kind==='comet'){
+   /* comète : noyau brillant et chevelure dorée */
+   var cg=ctx.createRadialGradient(x,y,0,x,y,k.sz*2.1);
+   cg.addColorStop(0,'#ffffff');cg.addColorStop(0.35,'#ffe9a8');cg.addColorStop(1,'rgba(255,200,80,0)');
+   ctx.fillStyle=cg;ctx.beginPath();ctx.arc(x,y,k.sz*2.1,0,6.283);ctx.fill();
+  }else{
+   ctx.fillStyle=k.gold?'#ffd84a':'#9a7a5a';
+   ctx.beginPath();ctx.arc(x,y,k.sz,0,6.283);ctx.fill();
+   ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle='#000';ctx.stroke();
+   ctx.fillStyle='rgba(0,0,0,0.22)';
+   ctx.beginPath();ctx.arc(x-k.sz*0.26,y-k.sz*0.22,k.sz*0.34,0,6.283);ctx.fill();
+  }
+  ctx.shadowBlur=0;
+ }
+}
+
+/* ----- Étoile à neutrons (pulsar) : mini-boss à taper ----- */
+var starEnt=null,starTimer=BAL.starDelay;
+function spawnStar(){
+ var hp=Math.max(30,(autoVal()+tapVal()*3)*BAL.maxHpSec);
+ starEnt={hp:hp,max:hp,a:Math.random()*6.283,d:Math.min(W,H_)*0.33,t:0,r:Math.max(13,Math.min(W,H_)*0.058),h:200+Math.random()*30,x:W/2,y:H_/2,hit:0,spin:Math.random()*6.283};
+ toast('💫 Une étoile à neutrons approche — tape-la !',1);
+ vib([25,35,25]);
+}
+function drawStarEnt(t){
+ var s=starEnt;if(!s)return;
+ var R=s.r,x=s.x,y=s.y,fl=s.hit>0?s.hit:0,hue=s.h;
+ ctx.save();ctx.translate(x,y);
+ /* halo magnétique */
+ var hg=ctx.createRadialGradient(0,0,0,0,0,R*4.4);
+ hg.addColorStop(0,'rgba(200,235,255,0.55)');
+ hg.addColorStop(0.32,H(hue,100,72,0.28));
+ hg.addColorStop(1,H(hue,100,60,0));
+ ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,R*4.4,0,6.283);ctx.fill();
+ /* jets polaires qui tournent avec l'étoile */
+ ctx.save();ctx.rotate(s.spin);
+ for(var d=-1;d<=1;d+=2){
+  var jg=ctx.createLinearGradient(0,0,0,d*R*5.4);
+  jg.addColorStop(0,'rgba(245,252,255,0.95)');
+  jg.addColorStop(0.35,H(hue,100,86,0.75));
+  jg.addColorStop(0.72,H(hue,100,74,0.30));
+  jg.addColorStop(1,H(hue,100,70,0));
+  ctx.fillStyle=jg;
+  ctx.beginPath();
+  ctx.moveTo(-R*0.42,0);ctx.lineTo(-R*0.13,d*R*5.4);ctx.lineTo(R*0.13,d*R*5.4);ctx.lineTo(R*0.42,0);
+  ctx.closePath();ctx.fill();
+  /* cœur du faisceau */
+  var jc=ctx.createLinearGradient(0,0,0,d*R*4.4);
+  jc.addColorStop(0,'rgba(255,255,255,0.85)');jc.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=jc;
+  ctx.beginPath();
+  ctx.moveTo(-R*0.16,0);ctx.lineTo(-R*0.05,d*R*4.4);ctx.lineTo(R*0.05,d*R*4.4);ctx.lineTo(R*0.16,0);
+  ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+ /* lignes de champ magnétique */
+ for(var f=0;f<3;f++){
+  ctx.beginPath();ctx.ellipse(0,0,R*(1.55+f*0.55),R*(0.52+f*0.20),s.spin*0.5,0,6.283);
+  ctx.strokeStyle=H(hue,100,84,0.20-f*0.05);ctx.lineWidth=1.5;ctx.stroke();
+ }
+ /* surface ultra-dense */
+ var sg=ctx.createRadialGradient(-R*0.30,-R*0.36,R*0.06,0,0,R*1.06);
+ sg.addColorStop(0,'#ffffff');sg.addColorStop(0.35,'#eaf8ff');sg.addColorStop(0.72,'#9ed4ff');sg.addColorStop(1,H(hue,100,68,1));
+ ctx.beginPath();ctx.arc(0,0,R*(1+fl*0.10),0,6.283);ctx.fillStyle=sg;ctx.fill();
+ ctx.lineWidth=2.5;ctx.strokeStyle='#000';ctx.stroke();
+ /* pulsation d'onde */
+ var pw=(s.t%1.6)/1.6;
+ ctx.beginPath();ctx.arc(0,0,R*(1.2+pw*2.6),0,6.283);
+ ctx.strokeStyle=H(hue,100,88,0.28*(1-pw));ctx.lineWidth=Math.max(1.5,R*0.16);ctx.stroke();
+ /* taches de champ */
+ ctx.globalAlpha=0.30;ctx.strokeStyle='#3f9fff';ctx.lineWidth=1.3;
+ for(var m=0;m<4;m++){
+  ctx.beginPath();ctx.ellipse(0,0,R*0.86,R*(0.26+m*0.11),s.spin+m*0.45,0,6.283);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ ctx.restore();
+ /* barre de vie */
+ var bw=R*3.6,bh=6,bx=s.x-bw/2,by=s.y-R*2.55;
+ ctx.fillStyle='#000';ctx.fillRect(bx-2,by-2,bw+4,bh+4);
+ ctx.fillStyle='#3a1a55';ctx.fillRect(bx,by,bw,bh);
+ ctx.fillStyle='#ff5c8a';ctx.fillRect(bx,by,bw*Math.max(0,s.hp/s.max),bh);
+ ctx.fillStyle='#fff';ctx.font='bold 9px Trebuchet MS';ctx.textAlign='center';
+ ctx.fillText(fmt(Math.max(0,s.hp)),s.x,by-4);
+ ctx.textAlign='start';
+}
+function hitStar(){
+ var s=starEnt;
+ if(!s)return false;
+ var hr=dmgHit(tapVal()),dmg=hr.v;
+ s.hp-=dmg;s.hit=1;
+ burst(hr.c?7:3,'#9af0ff');
+ floatTxt('-'+fmt(dmg),hr.c,s.x,s.y);
+ if(s.hp<=0){
+  var rew=Math.max(s.max*2.5,autoVal()*60)*(1+pkSum('oStar'));
+  gain(rew);
+  var dg=1+Math.min(3,Math.floor(stageOf(S.mass)/3))+Math.floor(dl('dStar')*0.4);
+  S.dust+=dg;S.kills++;
+  /* elle se désintègre et tombe en spirale dans le trou noir */
+  spawnAbsorb(s.x,s.y,55,202);
+  blueGlow=2.6;neutT=12;
+  burst(26,'#9fe3ff');
+  floatTxt('+'+fmt(rew),true,s.x,s.y);
+  toast('💫 Pulsar désintégré : +'+fmt(rew)+' masse, +'+dg+' ✨ · rémanence x'+NEUT_MUL+' (12s)',1);
+  vib([40,30,60]);
+  starEnt=null;starTimer=starDelaySec()+Math.random()*20;
+  render();save();
+  return true;
+ }
+ return true;
+}
+
+function burst(n,c){if(!S.opt.fx)n=Math.ceil(n/4);n=Math.max(1,Math.round(n*pq().b));for(var i=0;i<n;i++){var a=Math.random()*6.283,v=1+Math.random()*4;parts.push({x:W/2,y:H_/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,s:2+Math.random()*3,c:c});}}
+function burstAt(n,c,x,y){if(!S.opt.fx)n=Math.ceil(n/4);n=Math.max(1,Math.round(n*pq().b));for(var i=0;i<n;i++){var a=Math.random()*6.283,v=1+Math.random()*4;parts.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,s:2+Math.random()*3,c:c});}}
+function drawParts(){
+ for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.life-=0.02;
+  if(p.life<=0){parts.splice(i,1);continue;}
+  ctx.globalAlpha=p.life;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,6.283);ctx.fill();}
+ ctx.globalAlpha=1;
+}
+
+/* Aspiration : le disque se rétracte et les débris spiralent vers le centre
+   quand le trou noir régresse de rang (retour en singularité, etc.). */
+function spawnSuction(){
+ for(var i=0;i<Math.max(6,Math.round(26*pq().b));i++){
+  var a=Math.random()*6.283,d=Math.min(W,H_)*(0.16+Math.random()*0.3);
+  suctionP.push({a:a,d:d,life:1,s:1.4+Math.random()*2.4});
+ }
+}
+function drawSuction(){
+ var cx=W/2,cy=H_/2;
+ for(var i=suctionP.length-1;i>=0;i--){
+  var p=suctionP[i];
+  p.d-=p.d*0.045+2.6;
+  p.life-=0.014;
+  if(p.life<=0||p.d<5){suctionP.splice(i,1);continue;}
+  var x=cx+Math.cos(p.a)*p.d,y=cy+Math.sin(p.a)*p.d*0.55;
+  var tx=cx+Math.cos(p.a)*(p.d+11+p.life*26),ty=cy+Math.sin(p.a)*(p.d+11+p.life*26)*0.55;
+  ctx.strokeStyle='rgba(255,206,142,'+(p.life*0.85).toFixed(3)+')';
+  ctx.lineWidth=Math.max(0.8,p.s*p.life);
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+  ctx.fillStyle='rgba(255,242,205,'+p.life.toFixed(3)+')';
+  ctx.beginPath();ctx.arc(x,y,Math.max(0.6,p.s*0.55),0,6.283);ctx.fill();
+ }
+}
+
+/* ----- Implosion : spirale de typhon -----
+   Plus de rayons géométriques : la matière s'enroule, accélère et se tord
+   autour de l'horizon, puis les bras sont projetés en spirale. */
+function fireBoom(b){
+ b.fired=true;if(S.opt.fx)warp=1;vib([120,40,200,40,400]);
+ var cx=W/2,cy=H_/2,R=Math.max(W,H_),i;
+ b.gas=[];b.deb=[];b.sp=[];
+ var hs=[20,40,330,285,200,270];
+ for(i=0;i<12;i++)b.gas.push({a:Math.random()*6.283,d:R*(0.10+Math.random()*0.32),r:R*(0.12+Math.random()*0.16),h:hs[i%6],sw:Math.random()<0.5?-1:1});
+ for(i=0;i<190;i++){
+  var a=Math.random()*6.283,rr=Math.random();
+  b.deb.push({a:a,rr:rr,r0:R*(0.03+rr*0.18),grow:R*(0.42+rr*1.15),
+   turns:1.6+Math.random()*2.8,sw:Math.random()<0.64?1:-1,
+   s:1+Math.random()*3.2,v:0.65+Math.random()*0.70,
+   h:Math.random()<0.55?26+Math.random()*30:288+Math.random()*46});
+ }
+ for(i=0;i<40;i++)b.sp.push({a:Math.random()*6.283,d:R*(0.10+Math.random()*0.5),ph:Math.random()*6,s:3+Math.random()*6});
+}
+function drawBoom(el){
+ el=Math.max(0,el);
+ var cx=W/2,cy=H_/2,R=Math.max(W,H_),b=boom,i,k,j;
+ /* --- 1. effondrement : le trou noir tourbillonne et se contracte --- */
+ if(el<600){
+  var k0=el/600,e0=k0*k0;
+  stepDisk(1+k0*12);
+  drawHole(b.snap.r*(1-e0*0.92),b.snap.st,b.snap.col);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(i=0;i<24;i++){
+   var aa=i/24*6.283+el*0.014,rr0=R*(0.34-0.26*e0);
+   var x1=cx+Math.cos(aa-0.55)*rr0*1.3,y1=cy+Math.sin(aa-0.55)*rr0*1.3*0.74;
+   var x0=cx+Math.cos(aa)*rr0,y0=cy+Math.sin(aa)*rr0*0.74;
+   ctx.strokeStyle='rgba(255,228,170,'+(0.18+0.26*e0).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1,R*0.008);
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x0,y0);ctx.stroke();
+  }
+  ctx.restore();ctx.globalAlpha=1;
+  var g0=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.35*e0+10);
+  g0.addColorStop(0,'rgba(255,255,255,'+(0.9*e0)+')');g0.addColorStop(1,'rgba(255,200,120,0)');
+  ctx.fillStyle=g0;ctx.fillRect(0,0,W,H_);
+  return;
+ }
+ if(!b.fired)fireBoom(b);
+ k=(el-600)/3200;
+ if(k>=1){boom=null;startBhBirth();return;}
+ var ek=1-Math.pow(1-k,3),rot=el*0.0026;
+ ctx.save();
+ ctx.globalCompositeOperation='lighter';
+ /* --- 2. bras du typhon : arcs spiraux qui tournent vite --- */
+ for(i=0;i<4;i++){
+  var base0=i/4*6.283+rot*2.4;
+  ctx.beginPath();
+  for(j=0;j<=26;j++){
+   var u=j/26,rr=R*(0.02+u*0.98*ek);
+   var ang=base0+u*2.8;
+   var sx=cx+Math.cos(ang)*rr,sy=cy+Math.sin(ang)*rr*0.60*(0.45+u*0.55);
+   if(j===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+  }
+  ctx.lineWidth=Math.max(1,R*0.030*(1-k));
+  ctx.strokeStyle='rgba(255,236,196,'+(0.44*(1-k)).toFixed(3)+')';
+  ctx.stroke();
+ }
+ /* --- 3. matière projetée en spirale --- */
+ for(i=0;i<b.deb.length;i++){
+  var d=b.deb[i];
+  var uu=Math.pow(k,d.v),ku=Math.max(0,k-0.045),km=Math.max(0,k-0.022),um=Math.pow(km,d.v);
+  var r2=d.r0+d.grow*uu,r1=d.r0+d.grow*Math.pow(ku,d.v),rm=d.r0+d.grow*um;
+  var a2=d.a+d.sw*(d.turns*6.283*uu+rot*1.1),a1=d.a+d.sw*(d.turns*6.283*Math.pow(ku,d.v)+rot*1.1);
+  var am=d.a+d.sw*(d.turns*6.283*um+rot*1.1);
+  var px=cx+Math.cos(a2)*r2,py=cy+Math.sin(a2)*r2*0.66;
+  var qx=cx+Math.cos(a1)*r1,qy=cy+Math.sin(a1)*r1*0.66;
+  var mx=cx+Math.cos(am)*rm,my=cy+Math.sin(am)*rm*0.66;
+  ctx.strokeStyle=H(d.h,100,74,(0.60*(1-k)).toFixed(3));
+  ctx.lineWidth=Math.max(1,d.s*0.55*(0.5+0.5*(1-k)));
+  ctx.beginPath();ctx.moveTo(qx,qy);ctx.quadraticCurveTo(mx,my,px,py);ctx.stroke();
+  ctx.fillStyle=H(d.h,100,92,(0.55*(1-k)).toFixed(3));
+  ctx.beginPath();ctx.arc(px,py,Math.max(0.7,d.s*0.42),0,6.283);ctx.fill();
+ }
+ /* --- 4. gaz chauds, eux aussi enroulés --- */
+ for(i=0;i<b.gas.length;i++){
+  var gs=b.gas[i];
+  var ga=gs.a+gs.sw*(k*3.4+rot*0.6),gd=gs.d*ek;
+  var gx=cx+Math.cos(ga)*gd,gy=cy+Math.sin(ga)*gd*0.7,rad=gs.r*(0.5+ek);
+  var gr=ctx.createRadialGradient(gx,gy,0,gx,gy,rad);
+  gr.addColorStop(0,H(gs.h,100,62,0.30*(1-k)));gr.addColorStop(1,H(gs.h,100,50,0));
+  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(gx,gy,rad,0,6.283);ctx.fill();
+ }
+ ctx.restore();
+ ctx.globalCompositeOperation='source-over';
+ ctx.globalAlpha=1;
+ /* --- 5. étincelles en orbite et flash final --- */
+ for(i=0;i<b.sp.length;i++){
+  var sp=b.sp[i];
+  var sr=R*(0.08+0.6*ek)+sp.d*0.2,sa=sp.a+rot*1.6;
+  var sx2=cx+Math.cos(sa)*sr,sy2=cy+Math.sin(sa)*sr*0.7;
+  ctx.globalAlpha=Math.max(0,1-k)*0.9;
+  ctx.strokeStyle='#fff3b0';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(sx2-sp.s,sy2);ctx.lineTo(sx2+sp.s,sy2);
+  ctx.moveTo(sx2,sy2-sp.s);ctx.lineTo(sx2,sy2+sp.s);ctx.stroke();
+ }
+ ctx.globalAlpha=1;
+ var fl=Math.max(0,1-(el-600)/350);
+ if(fl>0){ctx.fillStyle='rgba(255,255,255,'+fl+')';ctx.fillRect(0,0,W,H_);}
+}
+
+/* arcs d'instabilité autour de l'horizon + flash d'effondrement */
+function drawHeatFx(r){
+ var k=Math.min(1,heat/100);
+ if(k<0.01&&heatHit<=0)return;
+ var t=performance.now();
+ ctx.save();ctx.translate(W/2,H_/2);
+ for(var i=0;i<3;i++){
+  var a0=t/900+i*2.1,span=0.7+0.4*k;
+  ctx.strokeStyle='hsla('+(45-32*k)+',100%,'+(62+8*k)+'%,'+(0.10+0.42*k)+')';
+  ctx.lineWidth=Math.max(1,r*0.035);
+  ctx.beginPath();ctx.arc(0,0,r*(1.38+i*0.15),a0,a0+span);ctx.stroke();
+ }
+ ctx.restore();
+ if(heatHit>0){ctx.fillStyle='rgba(255,60,40,'+(0.30*heatHit)+')';ctx.fillRect(0,0,W,H_);}
+}
+var rockAcc=0,gAcc=0;
+function frame(t){
+ var dtF=lastFrameT?Math.min(0.1,Math.max(0,(t-lastFrameT)/1000)):0.016;
+ lastFrameT=t;
+ var stNow=STAGES[stageOf(S.mass)];
+ diskVis+=((stNow.d>0?1:0)-diskVis)*Math.min(1,dtF*3);
+ if(diskVis<0)diskVis=0;if(diskVis>1)diskVis=1;
+ /* le jet de quasar s'allume / s'éteint en fondu, comme le disque */
+   jetVis+=((stNow.jet?1:0)-jetVis)*Math.min(1,dtF*2.2);
+  if(jetVis<0)jetVis=0;if(jetVis>1)jetVis=1;
+  laserVis+=((stNow.laser?1:0)-laserVis)*Math.min(1,dtF*2.4);
+  if(laserVis<0)laserVis=0;if(laserVis>1)laserVis=1;
+ /* accélération orbitale pendant une transition de palier / une fusion :
+    montée et retour progressifs, jamais de saut de vitesse */
+ spinBoost+=(((trSt?1:(mergeFx?0.7:0)))-spinBoost)*Math.min(1,dtF*5.5);
+ if(spinBoost<0)spinBoost=0;if(spinBoost>1)spinBoost=1;
+ if(qoFlash>0)qoFlash=Math.max(0,qoFlash-dtF*1.5);
+ /* fondu de la galaxie : apparition ou dissipation */
+ var gTarget=stNow.gal?1:0;
+ galFade+=(gTarget-galFade)*Math.min(1,dtF*2.4);
+ if(!stNow.gal&&galFade<0.02&&galExit)galExit=0;
+ if(diskSuction>0)diskSuction=Math.max(0,diskSuction-dtF*0.55);
+ var shake=0,el=0;
+ if(boom){el=t-boom.t0;shake=S.opt.fx?(el<600?(el/600)*5:Math.max(0,1-(el-600)/1100)*16):0;}
+ if(bhBirth&&S.opt.fx){
+  var kb=(t-bhBirth.t0)/bhBirth.dur;
+  if(kb<0.62)shake=Math.max(shake,7*Math.max(0,1-kb/0.6));
+ }
+ ctx.save();
+ if(shake>0)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+ drawBG(t);
+ updateColor();
+ if(!boom){
+  worldR+=(radiusOf(S.mass)-worldR)*0.15;updateZoom();
+  var qspin=qoSpinNow();
+  spinTrailQ=Math.min(1,qspin/(BAL.qoSpin||1));
+  stepDisk((1+Math.min(S.imp,10)*0.02)*(1+diskSuction*2.2)*(1+spinBoost*BAL.spinKick)*(1+qspin));
+  var r=worldR*zoom*(1+pulse*0.08);
+  var bsc=birthScale(t);
+  if(bsc>0.02)drawHole(r*bsc,stNow,dc);
+  drawHeatFx(r);
+  drawQo(t,r);
+  drawQe(t,r);
+  drawRocks(worldR*zoom);
+  drawSuction();
+  drawBody(t);
+  drawStarEnt(t);
+  drawGalAnim(dtF);
+  drawAbsorb(dtF);
+  drawStageTrans(dtF);
+  drawMergeFx();
+  drawDeco();
+  drawEclipse(t,r);
+  drawBirth(t);
+ }else{
+  starEnt=null;
+  drawBoom(el);
+ }
+ drawParts();
+ ctx.restore();
+ drawMgEnts();
+ if(starEnt&&starEnt.hit>0)starEnt.hit*=0.85;
+ pulse*=0.88;
+ requestAnimationFrame(frame);
+}
+
+/* Notifications : bandeau en haut de l'écran. ntf 2 = toutes, 1 = importantes, 0 = aucune. */
+function toast(m,imp){
+ var n=S.opt.ntf|0;
+ if(n===0)return;
+ if(n===1&&!imp)return;
+ var b=$('toastBar'),t=$('toastTxt');
+ if(!b||!t)return;
+ t.textContent=m;b.classList.add('on');
+ clearTimeout(toast.h);
+ toast.h=setTimeout(function(){b.classList.remove('on');},2700);
+}
+var killed=false;
+function save(){if(killed)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function floatTxt(txt,crit,x,y){
+ var d=document.createElement('div');
+ d.className='float'+(crit?' crit':'');
+ d.textContent=txt;d.style.left=(x-20)+'px';d.style.top=(y-30)+'px';
+ $('stage').appendChild(d);
+ setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},900);
+}
+function gain(v){
+ S.mass+=v;
+ if(S.mass>S.record)S.record=S.mass;
+ /* mini-jeu « trou noir éphémère » : toute la masse gagnée s'additionne,
+    les pertes ne comptent jamais */
+ if(MG.ph===2&&MG.run==='storm'&&v>0)MG.total+=v;
+}
+
+/* ===== MINI-JEUX =====
+   Toutes les quelques minutes, un mini-jeu est annoncé 15 s à l'avance, puis
+   démarre. Pendant l'épreuve le vrai trou noir est masqué : la partie continue
+   derrière, mais les taps vont au mini-jeu. On additionne TOUTE la masse gagnée
+   (les pertes ne comptent pas), puis on la multiplie par un coefficient de
+   performance avant de l'ajouter à la partie. Les améliorations restent
+   actives : un tap vaut exactement ce qu'il vaut d'habitude. */
+/* ===== MINI-JEUX =====
+   Toutes les quelques minutes un mini-jeu est annoncé 15 s à l'avance, puis il
+   démarre SUR la vraie scène (aucun calque) : le trou noir reste le centre du
+   jeu. Trois épreuves :
+   - Trou noir éphémère : masse mise de côté, on repart de 1 comme une partie
+     neuve, le trou noir évolue normalement pendant l'épreuve.
+   - Pluie d'antimatière : des éclats foncent sur le trou noir, il faut les
+     faire exploser avant qu'ils ne l'atteignent, sinon ils entament le butin.
+   - Sursaut gamma : maintenir pour charger, relâcher quand la jauge est dans
+     la zone verte ; charger au-delà de 100 % casse la chaîne.
+   On additionne tout ce qui est gagné (les pertes ne comptent jamais), puis on
+   multiplie par un coefficient de performance avant de rendre le tout. */
+var MG={ph:0,wait:BAL.mgFirst,left:0,t:0,g:-1,total:0,taps:0,best:0,chain:0,tm:[],
+ run:'',ents:[],spawn:0,bigCd:0,chg:0,band:0.58,bw:0.13,hold:false,
+ saveMass:0,saveRecord:0,saveZoom:1,saveZoomT:1};
+var MGLIST=[
+ {id:'storm',n:'Trou noir éphémère',ic:'🕳️',dur:20},
+ {id:'amt',n:'Pluie d\'antimatière',ic:'☄️',dur:18},
+ {id:'surge',n:'Sursaut gamma',ic:'⚡',dur:16}
+];
+function mgNew(){MG.t=0;MG.total=0;MG.taps=0;MG.best=0;MG.chain=0;MG.ents.length=0;
+ MG.spawn=0;MG.bigCd=0;MG.chg=0;MG.band=0.58;MG.bw=0.13;MG.hold=false;MG.run='';}
+function mgClearTimers(){for(var i=0;i<MG.tm.length;i++)clearTimeout(MG.tm[i]);MG.tm.length=0;}
+/* les mini-jeux n'arrivent qu'une fois le premier palier franchi (ou après un prestige) */
+function mgReady(){return S.maxStage>=1||S.imp>0||S.cosm>0;}
+function mgHide(){
+ var st=$('stage');if(st)st.classList.remove('mgrun');
+ var q=$('mgSoon');if(q)q.className='';
+ var b=$('mgBar');if(b)b.className='';
+ MG.ents.length=0;MG.hold=false;MG.chg=0;
+}
+/* Interruption (implosion, effondrement, reset) : on rend la masse mise de
+   côté et on annule l'épreuve en cours. */
+function mgAbort(){
+ if(MG.ph===0)return;
+ if(MG.ph===2&&MG.run==='storm'){
+  S.mass=MG.saveMass;
+  if(S.record<MG.saveRecord)S.record=MG.saveRecord;
+  if(S.mass>S.record)S.record=S.mass;
+  zoom=MG.saveZoom;zoomTarget=MG.saveZoomT;
+ }
+ mgClearTimers();
+ MG.ph=0;MG.run='';
+ MG.wait=BAL.mgGapMin;
+ mgHide();
+}
+function mgSoonUpd(){
+ var q=$('mgSoon');if(!q)return;
+ if(MG.ph===1){
+  q.className='on';
+  q.textContent=MGLIST[MG.g].ic+' '+MGLIST[MG.g].n+' dans '+Math.max(1,Math.ceil(MG.left))+' s';
+  return;
+ }
+ if(MG.ph===2&&MG.run==='storm'){
+  var G=MGLIST[MG.g];
+  q.className='on';
+  q.textContent=G.ic+' '+Math.max(0,Math.ceil(G.dur-MG.t))+' s · +'+fmt(MG.total)+' · ×'+mgMult().toFixed(1);
+  return;
+ }
+ q.className='';
+}
+function mgPick(){var r=Math.floor(Math.random()*MGLIST.length);if(r===MG.g)r=(r+1)%MGLIST.length;return r;}
+function mgAnnounce(){
+ MG.g=mgPick();MG.ph=1;MG.left=BAL.mgWarn;mgSoonUpd();
+ toast('🎲 Mini-jeu dans '+BAL.mgWarn+' s : '+MGLIST[MG.g].n,1);
+ vib([30,60,30]);
+}
+function mgMult(){
+ var G=MGLIST[MG.g]||{};
+ if(G.id==='storm')return Math.min(BAL.mgTapCap,1+MG.taps/BAL.mgTapDiv);
+ if(G.id==='amt')return 1+Math.min(2.5,MG.best*0.18);
+ return 1+Math.min(3,MG.best*0.22);
+}
+/* tableau de bord commun aux épreuves jouées sur la vraie scène */
+function mgBarUpd(){
+ var b=$('mgBar');if(!b||MG.ph!==2)return;
+ var G=MGLIST[MG.g];if(!G)return;
+ var t=$('mgBarTxt');
+ if(t)t.textContent=G.ic+' '+Math.max(0,Math.ceil(G.dur-MG.t))+' s · +'+fmt(MG.total)+' · ×'+mgMult().toFixed(1)+' · chaîne '+MG.chain;
+ var h=$('mgBarHint');
+ if(h)h.textContent=MG.run==='surge'?'Maintiens, relâche dans la zone verte':'Éclate les éclats avant qu\'ils touchent le trou';
+ if(MG.run==='surge'){
+  var f=$('mgBarFill');if(f)f.style.width=(Math.min(1,MG.chg)*100)+'%';
+  var z=$('mgBarBand');
+  if(z){z.style.left=((MG.band-MG.bw)*100)+'%';z.style.width=(MG.bw*200)+'%';}
+ }
+}
+function mgStart(){
+ var G=MGLIST[MG.g];if(!G)return;
+ MG.ph=2;mgNew();MG.run=G.id;
+ $('stage').classList.add('mgrun');
+ /* Trou noir éphémère : on garde l'interface de base. On met la masse de côté,
+    on repart de 1 comme dans une partie neuve (le trou noir grossit et évolue
+    normalement), puis à la fin la masse revient et le surplus est offert. */
+ if(G.id==='storm'){
+  MG.saveMass=S.mass;MG.saveRecord=S.record;
+  /* record remis à 1 aussi : le rayonnement est calculé sur lui, sinon
+     l'ancien record ferait évaporer instantanément le trou noir neuf */
+  S.mass=1;S.record=1;
+  MG.saveZoom=zoom;MG.saveZoomT=zoomTarget;
+  combo=0;comboT=0;heat=0;heatHit=0;
+  mgSoonUpd();
+  toast('🎲 C\'est parti : '+G.n,1);
+  vib([40,30,40]);
+  return;
+ }
+ var b=$('mgBar');
+ if(b)b.className='on'+(G.id==='surge'?' track':'');
+ if(G.id==='amt'){MG.spawn=0.25;MG.bigCd=4;}
+ mgBarUpd();
+ toast('🎲 C\'est parti : '+G.n,1);
+ vib([40,30,40]);
+}
+/* --- Pluie d'antimatière : intercepter les éclats avant l'horizon --- */
+function mgAmtSpawn(big){
+ var cx=W/2,cy=H_/2,a=Math.random()*6.283;
+ var sx=cx+Math.cos(a)*(W/2+26),sy=cy+Math.sin(a)*(H_/2+26);
+ var dx=cx-sx,dy=cy-sy,d=Math.sqrt(dx*dx+dy*dy)||1;
+ var sp=(big?86:104+Math.random()*44)*(1+Math.min(0.45,MG.t*0.022));
+ MG.ents.push({x:sx,y:sy,vx:dx/d*sp,vy:dy/d*sp,r:big?30:18,big:!!big,
+  rot:Math.random()*6.283,sp:big?-0.8:2.1});
+}
+function mgAmtHit(x,y){
+ for(var i=0;i<MG.ents.length;i++){
+  var s=MG.ents[i],dx=s.x-x,dy=s.y-y,rr=s.r+16;
+  if(dx*dx+dy*dy<rr*rr){
+   MG.ents.splice(i,1);
+   MG.chain+=s.big?2:1;
+   if(MG.chain>MG.best)MG.best=MG.chain;
+   var v=tapFlat()*harmMul()*(s.big?6:2.2)*(1+0.16*Math.min(12,MG.chain));
+   MG.total+=v;MG.taps++;
+   floatTxt('+'+fmt(v),s.big,x,y);
+   burstAt(s.big?22:9,s.big?'#ffd84a':'#8fe8ff',x,y);
+   vib(s.big?[25,25,25]:8);pulse=1;
+   mgBarUpd();
+   return true;
+  }
+ }
+ return false;
+}
+function mgAmtMiss(i){
+ var s=MG.ents.splice(i,1)[0];if(!s)return;
+ var pen=Math.max(1,Math.round(MG.total*0.18));
+ MG.total=Math.max(0,MG.total-pen);
+ MG.chain=0;
+ heatHit=Math.max(heatHit,0.45);
+ if(S.opt.fx)burst(14,'#ff5a7a');
+ floatTxt('-'+fmt(pen),false,W/2,H_/2+46);
+ vib([18,45,18]);
+ mgBarUpd();
+}
+/* --- Sursaut gamma : maintenir pour charger, relâcher dans la fenêtre --- */
+function mgSurgeDown(){
+ if(MG.ph!==2||MG.run!=='surge')return;
+ MG.hold=true;MG.chg=0;mgBarUpd();
+}
+function mgSurgeRelease(){
+ if(MG.ph!==2||MG.run!=='surge'||!MG.hold)return;
+ MG.hold=false;
+ var c=MG.chg;MG.chg=0;
+ if(Math.abs(c-MG.band)<=MG.bw){
+  MG.chain++;if(MG.chain>MG.best)MG.best=MG.chain;
+  var v=tapFlat()*harmMul()*4.5*(1+0.45*Math.min(8,MG.chain));
+  MG.total+=v;MG.taps++;
+  MG.band=0.44+Math.random()*0.46;
+  MG.bw=Math.max(0.055,0.135-0.010*MG.chain);
+  floatTxt('+'+fmt(v),true,W/2,H_/2-70);
+  if(S.opt.fx)burst(20,'#ffe14a');
+  vib([15,20,15]);pulse=1;
+ }else{
+  MG.total+=tapFlat()*harmMul()*1.1;MG.chain=0;
+  MG.band=0.44+Math.random()*0.46;
+  MG.bw=Math.max(0.06,0.135-0.010*MG.best);
+  vib(8);
+ }
+ mgBarUpd();
+}
+function mgSurgeFail(){
+ MG.hold=false;MG.chg=0;MG.chain=0;
+ MG.band=0.44+Math.random()*0.46;
+ heatHit=Math.max(heatHit,0.5);
+ floatTxt('surcharge',false,W/2,H_/2-70);
+ vib([20,50,20]);
+ mgBarUpd();
+}
+/* dessine les éclats d'antimatière et la charge du sursaut gamma */
+function drawMgEnts(){
+ if(MG.ph!==2)return;
+ if(MG.run==='amt'){
+  for(var i=0;i<MG.ents.length;i++){
+   var s=MG.ents[i],r=s.r;
+   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot);
+   var g=ctx.createRadialGradient(0,0,0,0,0,r*2.1);
+   g.addColorStop(0,s.big?'rgba(255,208,90,.55)':'rgba(150,240,255,.5)');
+   g.addColorStop(1,s.big?'rgba(255,120,40,0)':'rgba(90,70,255,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,r*2.1,0,6.283);ctx.fill();
+   ctx.beginPath();
+   ctx.moveTo(0,-r);ctx.lineTo(r*0.58,0);ctx.lineTo(0,r);ctx.lineTo(-r*0.58,0);ctx.closePath();
+   ctx.fillStyle=s.big?'#ffb020':'#7ce8ff';ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.stroke();
+   ctx.beginPath();
+   ctx.moveTo(0,-r*0.5);ctx.lineTo(r*0.26,0);ctx.lineTo(0,r*0.5);ctx.lineTo(-r*0.26,0);ctx.closePath();
+   ctx.fillStyle='rgba(255,255,255,.8)';ctx.fill();
+   ctx.restore();
+  }
+  return;
+ }
+ if(MG.run==='surge'&&MG.hold){
+  var r2=Math.max(28,worldR*zoom),k=Math.min(1,MG.chg);
+  if(k>0.02){
+   var hue=190-135*k;
+   ctx.save();
+   ctx.globalCompositeOperation='lighter';
+   ctx.strokeStyle='hsla('+hue+',100%,66%,'+(0.25+0.65*k).toFixed(3)+')';
+   ctx.lineWidth=Math.max(2,r2*(0.10+0.22*k));
+   ctx.beginPath();ctx.arc(W/2,H_/2,r2*(1.15+0.55*k),0,6.283);ctx.stroke();
+   ctx.strokeStyle='hsla('+hue+',100%,82%,'+(0.35+0.5*k).toFixed(3)+')';
+   ctx.lineWidth=Math.max(2,r2*0.05);
+   ctx.beginPath();ctx.arc(W/2,H_/2,r2*(1.02+0.10*k),0,6.283);ctx.stroke();
+   ctx.restore();
+  }
+ }
+}
+function mgEnd(){
+ var G=MGLIST[MG.g],mult=mgMult();if(!G)return;
+ var storm=MG.run==='storm',rew=MG.total>0?Math.max(1,Math.round(MG.total*mult)):0;
+ mgClearTimers();
+ MG.ph=0;MG.run='';
+ MG.wait=BAL.mgGapMin+Math.random()*(BAL.mgGapMax-BAL.mgGapMin);
+ mgHide();
+ if(storm){
+  /* masse rendue + surplus gagné pendant l'épreuve */
+  S.mass=MG.saveMass+rew;
+  S.record=Math.max(MG.saveRecord,S.mass);
+  zoom=MG.saveZoom;zoomTarget=MG.saveZoomT;
+ }else if(rew>0){
+  gain(rew);
+ }
+ if(rew>0){
+  S.mgn++;if(rew>S.mgBest)S.mgBest=rew;
+  toast('🎲 '+G.n+' : '+fmt(MG.total)+' accumulés ×'+mult.toFixed(1)+' → +'+fmt(rew)+' de masse',1);
+  vib([40,40,80,40,120]);
+ }else{
+  toast('🎲 '+G.n+' : rien gagné cette fois',1);
+ }
+ render();save();
+}
+function mgTick(dt){
+ if(document.hidden)return;
+ var tr=$('tree'),busy=!!(tr&&tr.className.indexOf('on')>=0);
+ if(MG.ph===0){
+  MG.wait-=dt;
+  if(MG.wait<=0){
+   if(busy||!mgReady()){MG.wait=25;return;}
+   mgAnnounce();
+  }
+  return;
+ }
+ if(MG.ph===1){
+  MG.left-=dt;mgSoonUpd();
+  if(MG.left<=0){
+   if(busy){MG.left=2;return;}
+   mgStart();
+  }
+  return;
+ }
+ if(MG.ph!==2)return;
+ if(busy)return;
+ var G=MGLIST[MG.g];if(!G)return;
+ MG.t+=dt;
+ if(G.id==='storm'){
+  mgSoonUpd();
+ }else if(G.id==='amt'){
+  MG.spawn-=dt;MG.bigCd-=dt;
+  if(MG.spawn<=0){MG.spawn=Math.max(0.30,0.74-MG.t*0.018);mgAmtSpawn(false);}
+  if(MG.bigCd<=0&&MG.t>3){MG.bigCd=4.5;mgAmtSpawn(true);}
+  var cx=W/2,cy=H_/2,hr=Math.max(24,worldR*zoom*0.85);
+  for(var i=MG.ents.length-1;i>=0;i--){
+   var s=MG.ents[i];
+   s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.sp*dt;
+   var dx=s.x-cx,dy=s.y-cy;
+   if(dx*dx+dy*dy<Math.pow(hr+s.r*0.25,2))mgAmtMiss(i);
+  }
+  mgBarUpd();
+ }else if(G.id==='surge'){
+  if(MG.hold){
+   MG.chg+=dt/Math.max(0.80,1.18-0.030*MG.best);
+   if(MG.chg>=1){MG.chg=1;mgSurgeFail();}
+  }
+  mgBarUpd();
+ }
+ if(MG.t>=G.dur)mgEnd();
+}
+
+function tap(e){
+ var r=$('stage').getBoundingClientRect();
+ var x=e.clientX-r.left,y=e.clientY-r.top;
+ /* mini-jeux sur la vraie scène : le geste va au mini-jeu */
+ if(MG.ph===2){
+  if(MG.run==='surge'){mgSurgeDown();return;}
+  if(MG.run==='amt'&&mgAmtHit(x,y))return;
+ }
+ /* pendant la charge, chaque tap sur le trou noir alimente la surcharge */
+ if(qo&&qo.ph===0){
+  qo.taps++;
+  if(S.opt.fx&&Math.random()<0.45){
+   var qa=Math.random()*6.283,qr=Math.min(W,H_)*0.35;
+   spawnAbsorb(W/2+Math.cos(qa)*qr,H_/2+Math.sin(qa)*qr*0.8,3,285);
+  }
+ }
+ /* 1. étoile à neutrons prioritaire */
+ if(starEnt){
+  var sx=starEnt.x-x,sy=starEnt.y-y;
+  if(sx*sx+sy*sy<Math.pow(starEnt.r*1.8,2)){hitStar();return;}
+ }
+ /* corps errant : un tap l'absorbe tout de suite et double le gain */
+ if(bodyEnt){
+  var bdx=bodyEnt.x-x,bdy=bodyEnt.y-y;
+  if(bdx*bdx+bdy*bdy<Math.pow(bodyR(bodyEnt)+22,2)){absorbBody(true);return;}
+ }
+ /* 2. météorites dorées */
+ for(var i=0;i<rocks.length;i++){
+  var k=rocks[i];
+  if(k.gold){var dx=k.x-x,dy=k.y-y;if(dx*dx+dy*dy<2000){
+   var g=goldVal();gain(g);S.golds++;burstAt(16,'#ffd84a',x,y);floatTxt('✨ +'+fmt(g),true,x,y);vib([20,30,20]);
+   boostT=BAL.boostTime;S.boosts++;
+   toast('☄️ Surcharge ! x'+BAL.boostMul+' pendant '+BAL.boostTime+'s',1);
+   rocks.splice(i,1);render();save();return;}}
+ }
+ /* harmonique : taper à un rythme régulier (0,14–0,52 s) monte le bonus */
+ var tn=performance.now();
+ if(lastTapAt){
+  var gap=tn-lastTapAt;
+  if(gap>=BAL.harmMin&&gap<=BAL.harmWindow)harm=Math.min(BAL.harmCap,harm+2);
+  else if(gap>BAL.harmWindow*1.8)harm=Math.max(0,harm-6);
+ }
+ lastTapAt=tn;
+ if(harm>S.bestHarm)S.bestHarm=harm;
+ combo=Math.min(BAL.comboCap,combo+1);comboT=1.4;
+ if(combo>S.bestCombo)S.bestCombo=combo;
+ /* le critique ne s'applique qu'à la frappe plate : la part % de masse
+    garde un rythme de progression maîtrisé */
+ var hr=dmgHit(tapFlat()*harmMul()),v=hr.v+tapPctGain()*harmMul(),c=hr.c;
+ if(MG.ph===2&&MG.run==='storm')MG.taps++;
+ if(c){vib(15);pulse=1;}
+ gain(v);pulse=1;burst(c?10:4,c?'#ffe14a':'#ffd9a0');
+ floatTxt('+'+fmt(v),c,x,y);
+ /* chaque tap sur le trou noir chauffe la singularité */
+ heat=Math.min(100,heat+BAL.heatPerTap*(1-Math.min(0.8,0.08*dl('dHeat')+pkSum('hTap')))+S.maxStage*BAL.heatStage);
+ if(heat>=100)collapseHeat();
+}
+$('stage').addEventListener('pointerdown',function(e){e.preventDefault();tap(e);});
+window.addEventListener('pointerup',function(){mgSurgeRelease();});
+window.addEventListener('pointercancel',function(){mgSurgeRelease();});
+$('heatBtn').addEventListener('pointerdown',function(e){e.preventDefault();e.stopPropagation();purgeHeat();});
+
+function bulkCost(u,l,n){
+ var t=0,k=0,c;
+ n=Math.max(1,n);
+ if(u.max)n=Math.min(n,u.max-l);
+ for(k=0;k<n;k++){c=cost(u,l+k);t+=c;}
+ return {cost:t,n:n};
+}
+function maxAfford(u,l,budget){
+ var t=0,n=0,c,room=u.max?u.max-l:600;
+ while(n<room){
+  c=cost(u,l+n);
+  if(t+c>budget)break;
+  t+=c;n++;
+ }
+ return {cost:t,n:n};
+}
+function bulkBar(){
+ var h='<div class="bulkbar">',i;
+ for(i=0;i<BULKS.length;i++)h+='<div class="bck'+(S.bulk===BULKS[i]?' on':'')+'" data-bulk="'+BULKS[i]+'">×'+BULKS[i]+'</div>';
+ return h+'</div>';
+}
+function card(u,l,cur,budget){
+ var maxed=u.max&&l>=u.max;
+ var q=bulkCost(u,l,Math.min(S.bulk,u.max?u.max-l:S.bulk));
+ var free=S.gift&&cur==='mass'&&!maxed;
+ var can=!maxed&&(free||(q.n>0&&budget>=q.cost));
+ var label=maxed?'MAX':(free?'GRATUIT':(q.n>1?fmt(q.cost)+' ×'+q.n:fmt(q.cost)));
+ var suf=cur==='dust'?' ✨':((cur==='shard'||cur==='mod')?' ✴️':'');
+ return '<div class="card'+(maxed?' maxed':'')+(free?' gift':'')+'"><div class="ic">'+u.ic+'</div>'+
+  '<div class="tx"><b>'+u.n+' <i>'+(u.max?('niv. '+l+'/'+u.max):('niv. '+l))+'</i></b><span>'+u.d()+'</span></div>'+
+  '<div class="btn '+(cur==='mass'?'':'star ')+(can?'':'off')+'" data-id="'+u.id+'" data-cur="'+cur+'"'+(maxed?' data-maxed="1"':'')+'>'+label+(maxed||free?'':suf)+'</div></div>';
+}
+function skillCard(id,ic,n,cost,desc,active){
+ var ok=active||S.anti>=cost;
+ /* le prix reste TOUJOURS sur le bouton, même quand la compétence est active */
+ return '<div class="card"><div class="ic">'+ic+'</div><div class="tx"><b>'+n+' <i>'+(active?'ACTIF':cost+' ⚛️')+'</i></b><span>'+desc+'</span></div>'+
+  '<div class="btn star'+(ok?'':' off')+'" data-skill="'+id+'">'+cost+' ⚛️'+(active?' ✓':'')+'</div></div>';
+}
+function render(){
+ var h='',i;
+ if(tab==='up'){
+  h+=bulkBar();
+  h+='<div class="hint">Maintiens 0,5 s un bouton d\'achat : la barre se charge et achète le maximum possible</div>';
+  h+='<div class="hint">Instabilité : chaque tap chauffe la barre. Plus elle monte, plus tu gagnes (jusqu\'à x1,6), mais à 100 % tu perds 25 % de masse. PURGER refroidit.</div>';
+  if(S.gift)h+='<div class="card gift"><div class="ic">🎁</div><div class="tx"><b>Cadeau stellaire</b><span>Touche une amélioration de masse : elle est offerte (1 niveau).</span></div><div class="btn red" data-skill="gift">ANNULER</div></div>';
+  UPS.forEach(function(u){h+=card(u,lv(u.id),'mass',S.mass);});
+ }else if(tab==='lab'){
+  h+=bulkBar();
+     h+='<div class="card"><div class="ic">✨</div><div class="tx"><b>'+fmt(S.dust)+' poussière d\'étoiles</b><span>Monnaie de prestige : elle survit aux implosions, mais un effondrement cosmique la remet à zéro, elle et ses améliorations. Dépense-la avant d\'effondrer.</span></div></div>';
+  DUST.forEach(function(u){h+=card(u,dl(u.id),'dust',S.dust);});
+ }else if(tab==='sk'){
+  var ql=qeLeft();
+  h+='<div class="card"><div class="ic">⚛️</div><div class="tx"><b>'+fmt(S.anti)+' antimatière</b><span>Monnaie des compétences : détruis les corps célestes errants (+1 ⚛️, +2 ⚛️ pour une galaxie). '+S.bodies+' corps détruits au total.</span></div></div>';
+  var qc=skillCost(BAL.qoCost),ec=skillCost(BAL.qeCost),gc=skillCost(BAL.giftCost);
+  var qd='Spamme le trou noir pendant '+BAL.qoCharge+' s pour charger, puis '+BAL.qoOverload+' s de surcharge : aspiration massive, gains x'+BAL.qoMinMul+' à x'+(BAL.qoMinMul+BAL.qoMaxMul)+' et rotation exponentielle.';
+  if(qo)qd='Surcharge en cours — laisse la séquence se terminer. Le bouton reste au prix de '+qc+' ⚛️.';
+  var ed='Double immédiatement la masse actuelle. Après '+BAL.qeDur+' s, elle est divisée par 4 : dépense-la avant.';
+  if(ql>0)ed='Masse doublée. Division par 4 dans '+Math.ceil(ql/1000)+' s. Prix du bouton : '+ec+' ⚛️.';
+  var gd='Choisis une amélioration de masse : 1 niveau offert, gratuitement.';
+  if(S.gift)gd='Cadeau actif : touche une amélioration de masse. Appuie sur le bouton pour annuler (prix affiché : '+gc+' ⚛️).';
+  h+=skillCard('qo','🌀','Surcharge quantique',qc,qd,!!qo);
+  h+=skillCard('qe','🧬','Intrication quantique',ec,ed,ql>0);
+  h+=skillCard('gift','🎁','Cadeau stellaire',gc,gd,!!S.gift);
+  h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
+ }else if(tab==='ach'){
+  h+='<div class="card"><div class="tx"><b>Succès : '+achCount()+' / '+ACH.length+'</b><span>+2% de production par succès · +4% par palier atteint · bonus total x'+gMul().toFixed(2)+'</span></div></div>';
+  h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'</span></div></div>';
+  ACH.forEach(function(a){var ok=!!S.ach[a.id];h+='<div class="card'+(ok?'':' lock')+'"><div class="ic"><div class="nstar'+(ok?'':' dim')+'"></div></div><div class="tx"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="chip'+(ok?'':' off')+'">'+(ok?'✓':'')+'</div></div>';});
+ }
+ else if(tab==='set'){
+  var bcls=function(k){return 'btn'+(S.opt[k]?'':' off');};
+  var btxt=function(k){return S.opt[k]?'ON':'OFF';};
+  var POPN=['AUCUNE','IMPORTANTES','TOUTES'],PARTN=['FAIBLE','MOYEN','ÉLEVÉ'];
+  var raw=JSON.stringify(S).replace(/</g,'&lt;');
+  h+='<div class="card"><div class="ic">🔔</div><div class="tx"><b>Notifications <i>'+POPN[S.opt.ntf|0]+'</i></b><span>Bandeau tout en haut de l\'écran. « Importantes » : succès, paliers, implosions, achats et erreurs. « Toutes » ajoute les petits événements (étoiles, éclipses, surcharges).</span></div><div class="btn wide" data-pop="1">'+POPN[S.opt.ntf|0]+'</div></div>';
+  h+='<div class="card"><div class="ic">✨</div><div class="tx"><b>Densité de particules <i>'+PARTN[S.opt.parts|0]+'</i></b><span>Étoiles de fond, particules du disque, objets errants et débris. « Faible » allège beaucoup le rendu sur mobile.</span></div><div class="btn wide" data-parts="1">'+PARTN[S.opt.parts|0]+'</div></div>';
+  h+='<div class="card"><div class="ic">💥</div><div class="tx"><b>Effets visuels</b><span>Tremblements d\'écran, distorsion, traînées orbitales et flashs. OFF = image stable.</span></div><div class="'+bcls('fx')+'" data-opt="fx">'+btxt('fx')+'</div></div>';
+  h+='<div class="card"><div class="ic">📳</div><div class="tx"><b>Vibrations</b><span>Retour haptique sur les taps et les événements (mobile).</span></div><div class="'+bcls('vib')+'" data-opt="vib">'+btxt('vib')+'</div></div>';
+  h+='<div class="card"><div class="ic">🛒</div><div class="tx"><b>Auto-achat</b><span>Achète tout seul l\'outil le moins cher dès qu\'il coûte moins de 35 % de ta masse.</span></div><div class="'+bcls('auto')+'" data-opt="auto">'+btxt('auto')+'</div></div>';
+  h+='<div class="card"><div class="ic">💥</div><div class="tx"><b>Confirmer l\'implosion</b><span>Désactive pour imploser en un seul tap.</span></div><div class="'+bcls('confirm')+'" data-opt="confirm">'+btxt('confirm')+'</div></div>';
+  h+='<div class="card"><div class="ic">💡</div><div class="tx"><b>Écran éveillé</b><span>Empêche l\'écran de s\'éteindre pendant la partie.</span></div><div class="'+bcls('wake')+'" data-opt="wake">'+btxt('wake')+'</div></div>';
+  h+='<div class="card"><div class="ic">🖥️</div><div class="tx"><b>Plein écran</b><span>Masque la barre du navigateur.</span></div><div class="btn star" id="setFull">GO</div></div>';
+  h+='<div class="card"><div class="ic">📐</div><div class="tx"><b>Panneau d\'améliorations</b><span>Le replier agrandit la vue du trou noir. Tu peux aussi utiliser la flèche au-dessus du panneau.</span></div><div class="btn" id="setPanel">'+(S.opt.panel?'REPLIER':'DÉPLIER')+'</div></div>';
+  h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+raw.length+' octets · enregistrée sur cet appareil toutes les 5 s. Aucun code exportable : impossible de bricoler ses variables.</span></div></div>';
+  h+='<div class="hint">Chaque réglage s\'applique immédiatement et est sauvegardé.</div>';
+  h+='<div class="row2"><div class="btn" id="setSave">SAUVER</div></div>';
+  h+='<div class="card"><div class="ic">🗑️</div><div class="tx"><b>Réinitialiser la progression</b><span class="warn">Efface masse, poussière, améliorations, succès, records et options. Action définitive.</span></div><div class="btn red" id="setReset">RESET</div></div>';
+ }
+ else{
+  var dg=dustGain(),qn=quotaNow(),qpc=Math.floor(Math.min(1,S.record/qn)*100);
+  h+='<div class="card"><div class="ic">💥</div><div class="tx"><b>Implosion (prestige)</b><span>'+
+   (dg>0?('Masse record : '+fmt(S.record)+'. Tu gagnerais '+fmt(dg)+' poussière d\'étoiles. Masse, améliorations et rayon de Schwarzschild repartent à zéro ; la poussière et ses améliorations restent.')
+       :('Quota de poussière : il faut '+fmt(qn)+' de masse record (tu es à '+qpc+'%). En dessous, l\'implosion ne rapporte rien : elle reste bloquée.'))+'</span></div></div>';
+  h+='<div class="card"><div class="tx"><b>Implosions faites : '+S.imp+'</b><span>'+(dg>0?'La poussière survit à l\'implosion. Les éclats, eux, viennent de l\'effondrement cosmique. Touche deux fois pour confirmer.':'Atteins le quota de masse pour débloquer l\'implosion.')+'</span></div>'+
+   (dg>0?'<div class="btn red" id="implode">'+(impArm?'SÛR ?':'IMPLOSER')+'</div>':'<div class="btn off" data-blocked="1">BLOQUÉ</div>')+'</div>';
+  h+='<div class="card"><div class="tx"><b>Bonus de palier : x'+(1+BAL.stageBonus*S.maxStage).toFixed(2)+'</b><span>Chaque nouveau palier donne +4% de production, définitivement.</span></div></div>';
+  var cq=cosmQuota(),cgn=cosmGain(),cpp=Math.floor(Math.min(1,S.record/cq)*100);
+  h+='<div class="card"><div class="ic">🌌</div><div class="tx"><b>Effondrement cosmique <i>✦ '+S.tokens+' jetons</i></b><span>'+
+   (cgn>0?('Reset total de la simulation — masse, améliorations, paliers, poussière et améliorations de poussière repartent à zéro. Tu gagnes <b>'+cgn+' jeton'+(cgn>1?'s':'')+' ✦</b> et <b>'+shardGain()+' éclats ✴️</b>. Prochain quota : '+fmt(cq*BAL.cosmMul)+'.')
+        :('Quota : '+fmt(cq)+' de masse record (tu es à '+cpp+'%). Éclats, modules, jetons et arbre sont conservés ; la poussière sera perdue.'))+'</span></div>'+
+   (cgn>0?'<div class="btn red" id="cosmic">'+(cosmArm?'SÛR ?':'EFFONDRER')+'</div>':'<div class="btn off" data-blocked="cosm">BLOQUÉ</div>')+'</div>';
+  h+='<div class="hint">✦ '+S.tokens+' jeton(s) disponible(s) · '+S.cosm+' effondrement(s) cosmique(s) · ouvre l\'onglet Arbre pour les dépenser</div>';
+     h+='<div class="card"><div class="ic">✴️</div><div class="tx"><b>Éclats de singularité : '+fmt(S.shards)+'</b><span>+'+shardGain()+' par effondrement cosmique, selon ton palier maximum et le nombre d\'effondrements déjà faits. Permanents : jamais perdus, ni par une implosion ni par un effondrement.</span></div></div>';
+  h+=bulkBar();
+  PUP.forEach(function(u){h+=card(u,pl(u.id),'shard',S.shards);});
+  h+='<div class="hint">Modules permanents — payés en éclats ✴️ · maintien 0,5 s pour le maximum</div>';
+  MODS.forEach(function(u){h+=card(u,ml(u.id),'mod',S.shards);});
+ }
+ var pn=$('panel'),sc=pn.scrollTop;
+ pn.innerHTML=h;
+ pn.scrollTop=sc;
+}
+function buy(cur,id,nb){
+ var list=cur==='dust'?DUST:(cur==='shard'?PUP:(cur==='mod'?MODS:UPS)),u=null,i;
+ for(i=0;i<list.length;i++)if(list[i].id===id)u=list[i];
+ if(!u)return 0;
+ var l=cur==='dust'?dl(id):(cur==='shard'?pl(id):(cur==='mod'?ml(id):lv(id)));
+ if(u.max&&l>=u.max)return 0;
+ /* cadeau stellaire : 1 niveau de masse offert, sans coût */
+ if(S.gift&&cur==='mass'){
+  S.gift=0;S.ups[id]=l+1;
+  vib([20,30,20]);toast('🎁 '+u.n+' niv. '+(l+1)+' offert !',1);
+  render();save();return 1;
+ }
+ var budget=cur==='dust'?S.dust:((cur==='shard'||cur==='mod')?S.shards:S.mass);
+ var q=(nb==='max')?maxAfford(u,l,budget):bulkCost(u,l,nb||S.bulk||1);
+ if(!q.n||q.cost>budget)return 0;
+ if(cur==='dust'){S.dust-=q.cost;S.dups[id]=l+q.n;}
+ else if(cur==='shard'){S.shards-=q.cost;S.pups[id]=l+q.n;}
+ else if(cur==='mod'){S.shards-=q.cost;S.mods[id]=l+q.n;}
+ else{S.mass-=q.cost;S.ups[id]=l+q.n;if(MG.ph===2&&MG.run==='storm')MG.total=Math.max(0,MG.total-q.cost);}
+ vib(10);render();save();
+ return q.n;
+}
+/* ===== Compétences ===== */
+function useSkill(id){
+ if(id==='qo'){
+  if(qo)return toast('Surcharge déjà en cours');
+  var qc=skillCost(BAL.qoCost);
+  if(S.anti<qc)return toast('Il te faut '+qc+' ⚛️ antimatière');
+  S.anti-=qc;qo={ph:0,t:0,taps:0,pw:0,sp:0};
+  vib([30,30,30]);toast('⚛️ Surcharge : spamme le trou noir pendant '+BAL.qoCharge+' s !',1);
+ }else if(id==='qe'){
+  if(qeLeft()>0)return toast('Intrication déjà active');
+  var ec=skillCost(BAL.qeCost);
+  if(S.anti<ec)return toast('Il te faut '+ec+' ⚛️ antimatière');
+  S.anti-=ec;
+  S.qb=Math.max(S.record,S.mass);
+  S.mass*=2;if(S.mass>S.record)S.record=S.mass;
+  S.qe=Date.now()+BAL.qeDur*1000;
+  if(S.opt.fx)warp=Math.max(warp,0.8);pulse=1;
+  burst(40,'#ffe9a8');floatTxt('Masse x2',true,W/2,H/2);vib([40,30,80]);
+  toast('🧬 Masse x2 ! Division par 4 dans '+BAL.qeDur+' s',1);
+ }else if(id==='gift'){
+  if(S.gift){S.gift=0;toast('🎁 Cadeau annulé');render();save();return;}
+  var gc=skillCost(BAL.giftCost);
+  if(S.anti<gc)return toast('Il te faut '+gc+' ⚛️ antimatière');
+  S.anti-=gc;S.gift=1;
+  vib([20,30,20]);toast('🎁 Touche une amélioration : elle sera offerte !',1);
+  tab='up';
+  var tl=document.querySelectorAll('.tab'),j;
+  for(j=0;j<tl.length;j++)tl[j].className='tab'+(tl[j].getAttribute('data-t')==='up'?' on':'');
+ }
+ render();save();
+}
+function qeEnd(){
+ var before=S.qb||S.mass;
+ S.qe=0;S.qb=0;
+ S.mass=Math.max(1,S.mass/4);
+ S.record=Math.max(S.mass,Math.min(S.record,before));
+ startDeco();if(S.opt.fx)warp=1;pulse=1;vib([80,40,120]);
+ toast('🧬 Décohérence : masse divisée par 4 !',1);
+ render();save();
+}
+function implode(forced){
+ mgAbort();
+ var g=dustGain();
+ boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
+ S.dust+=g;S.imp++;
+ S.mass=cosmStart();S.record=S.mass;S.ups={};
+ rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;
+ absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
+ trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
+ eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
+ qo=null;qoFlash=0;decoFx=null;spinTrailQ=0;S.qe=0;S.qb=0;S.gift=0;
+ heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
+ bodyEnt=null;bodyTimer=bodyDelaySec();
+ toast(forced?'Le trou noir s\'est évaporé ! +'+fmt(g)+' poussière':'Implosion ! +'+fmt(g)+' poussière d\'étoiles',1);
+ render();save();
+}
+/* ===== Effondrement cosmique =====
+   Reset de simulation plus profond que l'implosion : masse, améliorations et
+   paliers repartent de zéro, mais poussière, éclats, modules et arbre restent.
+   Chaque effondrement rend des jetons ✦ (1 à 7 selon l'excédent), et le quota
+   suivant est multiplié par 10 000 : la courbe grimpe vraiment. */
+function cosmicCollapse(){
+ mgAbort();
+ var g=cosmGain();
+ if(g<=0)return;
+ var sg=shardGain();
+ S.tokens+=g;S.shards+=sg;S.cosm++;
+ if(S.cosm>S.cosmBest)S.cosmBest=S.cosm;
+ boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
+ S.mass=cosmStart();S.record=S.mass;S.ups={};S.maxStage=0;
+ /* l'effondrement emporte la poussière et ses améliorations : seuls les
+    éclats, les modules, les jetons et l'arbre survivent */
+ S.dust=0;S.dups={};
+ rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;
+ absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
+ trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
+ eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
+ qo=null;qoFlash=0;decoFx=null;spinTrailQ=0;S.qe=0;S.qb=0;S.gift=0;
+ heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
+ bodyEnt=null;bodyTimer=bodyDelaySec();
+ dc=mixColor(0,0);
+ toast('🌌 Effondrement cosmique ! +'+g+' jeton'+(g>1?'s':'')+' ✦ · +'+sg+' éclats ✴️ · quota suivant : '+fmt(cosmQuota()),1);
+ vib([80,50,120,50,160]);
+ render();save();
+}
+/* ----- Actions des réglages ----- */
+function syncRuntime(){
+ boom=null;starEnt=null;parts=[];rocks=[];boostT=0;combo=0;comboT=0;
+ heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
+ S.mass=Math.max(1,S.mass||1);S.record=Math.max(S.mass,S.record||1);
+ S.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0},S.opt||{});
+ lastSt=stageOf(S.mass);worldR=radiusOf(S.mass);zoom=1;zoomTarget=1;
+}
+function toggleFull(){
+ try{
+  if(!document.fullscreenElement){if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();}
+  else if(document.exitFullscreen)document.exitFullscreen();
+ }catch(e){toast('Plein écran indisponible',1);}
+}
+function applyWake(){
+ if(!S.opt.wake){
+  if(wakeLock){try{wakeLock.release();}catch(e){}wakeLock=null;}
+  return;
+ }
+ if(!('wakeLock' in navigator)){toast('Écran éveillé non supporté ici',1);return;}
+ try{
+  navigator.wakeLock.request('screen').then(function(l){
+   wakeLock=l;
+   l.addEventListener('release',function(){wakeLock=null;});
+  }).catch(function(){toast('Écran éveillé refusé par le navigateur',1);});
+ }catch(e){toast('Écran éveillé indisponible',1);}
+}
+/* Remise à zéro TOTALE : équivalent exact à un premier lancement.
+   On désactive l'auto-save le temps de l'opération, sinon le pagehide /
+   visibilitychange réécrivait l'ancienne partie par-dessus le reset. */
+function hardReset(){
+ killed=true;
+ try{
+  localStorage.removeItem(KEY);
+  localStorage.removeItem(OLDKEY);
+  localStorage.removeItem(KEY_V4);
+  localStorage.removeItem(KEY_V5);
+ }catch(e){}
+ mgAbort();
+ S=fresh();
+ boom=null;starEnt=null;parts=[];rocks=[];suctionP=[];
+ absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
+ trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
+ eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
+ qo=null;qoFlash=0;decoFx=null;spinTrailQ=0;S.qe=0;S.qb=0;S.gift=0;
+ heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
+ bodyEnt=null;bodyTimer=bodyDelaySec();
+ boostT=0;combo=0;comboT=0;impArm=false;resetArm=false;
+ rockAcc=0;gAcc=0;starTimer=starDelaySec();
+ lastSt=0;worldR=radiusOf(1);zoom=1;zoomTarget=1;
+ diskVis=1;diskSuction=0;pulse=0;warp=0;lastFrameT=0;
+ dc=mixColor(0,0);
+ tab='up';
+ var tl=document.querySelectorAll('.tab'),j;
+ for(j=0;j<tl.length;j++)tl[j].className='tab'+(tl[j].getAttribute('data-t')==='up'?' on':'');
+ render();
+ killed=false;
+ startBhBirth();
+ save();
+ toast('Tout est réinitialisé — nouvelle singularité',1);
+ vib([40,40,80]);
+}
+
+var OPTNAME={vib:'Vibrations',fx:'Effets visuels',auto:'Auto-achat',confirm:'Confirmation',wake:'Écran éveillé'};
+function setOpt(k,b){
+ S.opt[k]=S.opt[k]?0:1;
+ if(b){b.textContent=S.opt[k]?'ON':'OFF';b.className='btn'+(S.opt[k]?'':' off');}
+ save();
+ toast((OPTNAME[k]||k)+' : '+(S.opt[k]?'ON':'OFF'),1);
+ if(k==='wake')applyWake();
+ if(k==='fx'&&!S.opt.fx){parts.length=0;suctionP.length=0;absorbP.length=0;pulse=0;warp=0;}
+ if(k==='vib'&&S.opt.vib)vib(20);
+}
+/* Densité de particules : le changement est immédiat et visible. */
+function applyParts(){
+ var q=pq();
+ buildStars(q.s);buildDisk(q.d);
+ if(rocks.length>q.rock)rocks.length=q.rock;
+ if(suctionP.length>Math.round(26*q.b)+4)suctionP.length=Math.round(26*q.b)+4;
+ if(absorbP.length>Math.round(220*q.abs))absorbP.length=Math.round(220*q.abs);
+}
+function cyclePop(){
+ S.opt.ntf=(S.opt.ntf+1)%3;
+ save();render();
+ toast('Notifications : '+['aucune','importantes','toutes'][S.opt.ntf],1);
+}
+function cycleParts(){
+ S.opt.parts=(S.opt.parts+2)%3;
+ applyParts();save();render();
+ vib(12);
+}
+/* Panneau repliable : libère toute la place pour le trou noir. */
+function applyPanel(open){
+ var app=$('app'),hd=$('handleTxt'),hb=$('handle');
+ if(!app)return;
+ if(open)app.classList.remove('collapsed');else app.classList.add('collapsed');
+ if(hd)hd.textContent=open?'RÉDUIRE':'AGRANDIR';
+ if(hb)hb.setAttribute('aria-label',open?'Réduire le panneau':'Rouvrir le panneau');
+}
+function togglePanel(){
+ S.opt.panel=S.opt.panel?0:1;
+ applyPanel(!!S.opt.panel);save();vib(10);
+ if(tab==='set')render();
+}
+
+var holdT=null,holdFired=false,holdX=0,holdY=0,holdBarEl=null;
+function holdBarHide(){if(holdBarEl&&holdBarEl.parentNode)holdBarEl.parentNode.removeChild(holdBarEl);holdBarEl=null;}
+function holdBarShow(b){
+ holdBarHide();
+ var r=b.getBoundingClientRect();
+ var d=document.createElement('div');d.className='holdwrap';
+ d.style.left=r.left+'px';d.style.top=r.top+'px';d.style.width=r.width+'px';d.style.height=r.height+'px';
+ d.innerHTML='<i></i><b>MAX</b>';
+ document.body.appendChild(d);holdBarEl=d;
+ var f=d.firstChild;
+ /* double rAF : la transition part bien de 0 */
+ requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.width='100%';});});
+}
+function cancelHold(){holdBarHide();if(holdT){clearTimeout(holdT);holdT=null;}}
+document.addEventListener('pointerdown',function(e){
+ holdFired=false;   /* tout nouvel appui réarme le clic normal */
+ var b=e.target.closest?e.target.closest('.btn[data-id]'):null;
+ if(!b)return;
+ /* amélioration déjà au max : aucune barre de chargement, aucun achat */
+ if(b.getAttribute('data-maxed'))return;
+ /* cadeau en attente : un clic simple, pas de maintien */
+ if(S.gift&&(b.getAttribute('data-cur')||'mass')==='mass')return;
+ holdX=e.clientX;holdY=e.clientY;
+ cancelHold();
+ var id=b.getAttribute('data-id'),cur=b.getAttribute('data-cur')||'mass';
+ holdBarShow(b);
+ holdT=setTimeout(function(){
+  holdT=null;holdFired=true;holdBarHide();
+  buy(cur,id,'max');
+ },500);
+});
+document.addEventListener('pointerup',function(){cancelHold();if(holdFired)setTimeout(function(){holdFired=false;},400);});
+document.addEventListener('pointercancel',cancelHold);
+document.addEventListener('pointermove',function(e){
+ if(holdT&&(Math.abs(e.clientX-holdX)>12||Math.abs(e.clientY-holdY)>12))cancelHold();
+});
+document.addEventListener('click',function(e){
+ var b=e.target.closest?e.target.closest('.btn,.bck'):null;if(!b)return;
+ if(holdFired){holdFired=false;return;}
+ if(b.getAttribute('data-blocked')){
+  if(b.getAttribute('data-blocked')==='cosm')toast('Effondrement : il faut '+fmt(cosmQuota())+' de masse record',1);
+  else toast('Poussière : quota non atteint ('+fmt(quotaNow())+' de masse record)',1);
+  return;
+ }
+ if(b.id==='implode'){
+  if(dustGain()<=0){toast('Quota de poussière non atteint : '+fmt(quotaNow())+' de masse record',1);return;}
+  if(!S.opt.confirm){implode(false);return;}
+  if(!impArm){impArm=true;b.textContent='SÛR ?';setTimeout(function(){impArm=false;render();},3000);return;}
+  impArm=false;implode(false);return;
+ }
+ if(b.id==='cosmic'){
+  if(cosmGain()<=0){toast('Quota d\'effondrement non atteint : '+fmt(cosmQuota())+' de masse record',1);return;}
+  if(!S.opt.confirm){cosmicCollapse();return;}
+  if(!cosmArm){cosmArm=true;b.textContent='SÛR ?';setTimeout(function(){cosmArm=false;render();},3000);return;}
+  cosmArm=false;cosmicCollapse();return;
+ }
+ if(b.getAttribute('data-opt')){setOpt(b.getAttribute('data-opt'),b);return;}
+ if(b.getAttribute('data-pop')){cyclePop();return;}
+ if(b.getAttribute('data-parts')){cycleParts();return;}
+ if(b.id==='setPanel'){togglePanel();return;}
+ if(b.id==='setReset'){
+  if(!resetArm){resetArm=true;b.textContent='SÛR ?';setTimeout(function(){resetArm=false;var r=$('setReset');if(r)r.textContent='RESET';},4000);return;}
+  resetArm=false;hardReset();return;
+ }
+ if(b.id==='setSave'){save();toast('Partie sauvegardée',1);return;}
+ if(b.id==='setFull'){toggleFull();return;}
+ if(b.getAttribute('data-skill')){useSkill(b.getAttribute('data-skill'));return;}
+ if(b.getAttribute('data-bulk')){S.bulk=parseInt(b.getAttribute('data-bulk'),10)||1;save();render();return;}
+ if(b.getAttribute('data-id'))buy(b.getAttribute('data-cur')||'mass',b.getAttribute('data-id'));
+});
+/* ===== Arbre de compétences : rendu, navigation (pan / pinch), achats ===== */
+var treeBuilt=false,treeFitted=false,tv={x:0,y:0,s:1};
+var CORE_BY={};
+(function(){for(var i=0;i<CORES.length;i++)CORE_BY[CORES[i].id]=CORES[i];})();
+function perkPos(p){return NODEPOS[p.id]||{x:0,y:0};}
+function perkUnlocked(p){return !p.req||pr(p.req)>0;}
+function perkCost(p){return p.base+(p.step||0)*pr(p.id);}
+function perkEff(p,l){
+ if(!p.c)return 'débloqué';
+ return p.u==='n'?('+'+Math.round(p.c*l)):('+'+Math.round(p.c*l*100)+' %');
+}
+/* Branche courbe : la courbe bombe vers l'extérieur du noyau, jamais une
+   simple ligne droite entre deux points. */
+function linkPath(a,b,c){
+ var dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
+ var nx=-dy/len,ny=dx/len;
+ var mx=(a.x+b.x)/2-c.x,my=(a.y+b.y)/2-c.y;
+ var s=(nx*mx+ny*my)>=0?1:-1;
+ var k=s*len*0.24;
+ var c1x=a.x+dx*0.30+nx*k,c1y=a.y+dy*0.30+ny*k;
+ var c2x=a.x+dx*0.70-nx*k*0.45,c2y=a.y+dy*0.70-ny*k*0.45;
+ return 'M'+a.x.toFixed(1)+','+a.y.toFixed(1)+' C'+c1x.toFixed(1)+','+c1y.toFixed(1)+' '+c2x.toFixed(1)+','+c2y.toFixed(1)+' '+b.x.toFixed(1)+','+b.y.toFixed(1);
+}
+function treeBuild(){
+ var i,p,pos,html='',links='',l,un,mx,cost,C,pq;
+ for(i=0;i<PERKS.length;i++){
+  p=PERKS[i];pos=perkPos(p);
+  l=pr(p.id);un=perkUnlocked(p);mx=l>=p.max;cost=perkCost(p);
+  pq=!mx&&un&&S.tokens<cost;
+  var cls='tnode'+(p.core?' core':'')+(mx?' max':(l?' own':''))+(un?'':' lock')+(pq?' poor':'');
+  html+='<div class="'+cls+'" data-perk="'+p.id+'" style="left:'+pos.x.toFixed(1)+'px;top:'+pos.y.toFixed(1)+'px;--h:'+p.h+'">'+
+   '<span class="orb"></span><span class="ic">'+(un?p.ic:'🔒')+'</span>';
+  if(p.core){
+   C=CORE_BY[p.id];
+   html+='<span class="ttl">'+C.n+'<em>'+(mx?'ÉVEILLÉ':'NOYAU À ÉVEILLER')+'</em></span>';
+  }
+  html+='<span class="cnt">'+l+' / '+p.max+'</span></div>';
+ }
+ for(i=0;i<PERKS.length;i++){
+  p=PERKS[i];if(!p.req)continue;
+  var a=perkPos(p),q=perkById(p.req);if(!q)continue;
+  var b=perkPos(q),core=perkPos(q.b===p.b?p.b:q.b),d=linkPath(a,b,core);
+  var own=pr(p.id)>0,unl=perkUnlocked(p);
+  var col=own?('hsl('+p.h+',100%,64%)'):(unl?('hsla('+p.h+',70%,58%,.55)'):'#483868');
+  links+='<path d="'+d+'" stroke="#05010d" stroke-width="10" opacity=".9"/>';
+  if(own)links+='<path d="'+d+'" stroke="hsla('+p.h+',100%,60%,.22)" stroke-width="13"/>';
+  links+='<path d="'+d+'" stroke="'+col+'" stroke-width="'+(own?4.6:3)+'"/>';
+ }
+ $('treeLinks').innerHTML=links;
+ $('treeNodes').innerHTML=html;
+ $('treeTok').textContent='✦ '+S.tokens;
+}
+function treeInfo(id){
+ var p=perkById(id);if(!p)return;
+ var l=pr(id),mx=l>=p.max,un=perkUnlocked(p),cost=perkCost(p),C=CORE_BY[p.b];
+ $('tiOrb').style.setProperty('--h',p.h);
+ $('tiIc').textContent=p.ic;
+ $('tiName').textContent=p.n;
+ $('tiDesc').textContent=p.d;
+ var extra=p.core?'':' · branche '+C.n;
+ $('tiStat').innerHTML='Niveau <b>'+l+' / '+p.max+'</b> · effet actuel : <b>'+perkEff(p,l)+'</b>'+extra+
+  (un?'':' · <span style="color:#ffb3c6">verrouillé : éveille d\'abord '+(perkById(p.req)?perkById(p.req).n:'le noyau')+'</span>');
+ $('tiCost').textContent=mx?'MAX':(cost+' ✦');
+ var btn=$('tiBuy');
+ btn.textContent=mx?'MAX':(un?(cost<=S.tokens?'ÉVEILLER':'JETONS INSUFFISANTS'):'VERROUILLÉ');
+ btn.className='btn'+((mx||!un||cost>S.tokens)?' off':'');
+ btn.setAttribute('data-buyperk',(mx||!un)?'':id);
+ $('treeInfo').classList.add('on');
+}
+function buyPerk(id){
+ var p=perkById(id);if(!p)return toast('Noyau inconnu',1);
+ if(!perkUnlocked(p))return toast('Éveille d\'abord '+(perkById(p.req)?perkById(p.req).n:'le noyau parent'),1);
+ var l=pr(id);if(l>=p.max)return;
+ var c=perkCost(p);
+ if(S.tokens<c)return toast('Il te faut '+c+' ✦ jetons',1);
+ S.tokens-=c;S.perks[id]=l+1;
+ if(p.k==='unlockAuto')S.opt.auto=1;
+ vib([20,30,20]);
+ toast(p.core?('✦ Noyau éveillé : '+p.n):('✦ '+p.n+' · niveau '+(l+1)),1);
+ treeBuild();
+ if($('tree').classList.contains('on'))treeInfo(id);
+ save();render();
+}
+function tvApply(){$('treeWorld').style.transform='translate('+tv.x.toFixed(1)+'px,'+tv.y.toFixed(1)+'px) scale('+tv.s.toFixed(3)+')';}
+function treeZoomAt(mx,my,ns){
+ var v=$('treeView'),r=v.getBoundingClientRect(),cx=r.width/2,cy=r.height/2;
+ ns=Math.max(0.22,Math.min(2.4,ns));
+ var px=(mx-cx-tv.x)/tv.s,py=(my-cy-tv.y)/tv.s;
+ tv.s=ns;tv.x=mx-cx-ns*px;tv.y=my-cy-ns*py;tvApply();
+}
+function treeFit(){
+ var v=$('treeView'),r=v.getBoundingClientRect(),k,p;
+ var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(k in NODEPOS){p=NODEPOS[k];if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y;}
+ if(x0>x1){x0=y0=-200;x1=y1=200;}
+ var pad=170,bw=(x1-x0)+pad*2,bh=(y1-y0)+pad*2;
+ var s=Math.min((r.width||360)/bw,(r.height||360)/bh);
+ /* plancher : sur un téléphone, mieux vaut un peu de navigation qu'une
+    carte entièrement dézoomée où plus rien n'est lisible */
+ s=Math.max(0.34,Math.min(1.2,s));
+ tv.s=s;tv.x=-((x0+x1)/2)*s;tv.y=-((y0+y1)/2)*s;
+ tvApply();treeFitted=true;
+}
+var tPtr={},tDrag=false,tLast=null,tPinch=null;
+function tDist(){var k=Object.keys(tPtr);if(k.length<2)return 1;var a=tPtr[k[0]],b=tPtr[k[1]];return Math.hypot(a.x-b.x,a.y-b.y);}
+function treeInit(){
+ var v=$('treeView');
+ v.addEventListener('pointerdown',function(e){
+  if(e.target.closest&&e.target.closest('.tnode'))return;
+  tPtr[e.pointerId]={x:e.clientX,y:e.clientY};
+  var n=Object.keys(tPtr);
+  if(n.length===1){tDrag=true;tLast={x:e.clientX,y:e.clientY};v.classList.add('drag');}
+  else{tDrag=false;tPinch={d:tDist(),s:tv.s};}
+ });
+ v.addEventListener('pointermove',function(e){
+  if(!tPtr[e.pointerId])return;
+  tPtr[e.pointerId]={x:e.clientX,y:e.clientY};
+  var n=Object.keys(tPtr);
+  if(n.length>=2){
+   var r=v.getBoundingClientRect(),a=tPtr[n[0]],b=tPtr[n[1]];
+   var d=Math.max(1,tDist()),mx=(a.x+b.x)/2-r.left,my=(a.y+b.y)/2-r.top;
+   if(tPinch)treeZoomAt(mx,my,tPinch.s*d/tPinch.d);
+  }else if(tDrag&&tLast){
+   tv.x+=e.clientX-tLast.x;tv.y+=e.clientY-tLast.y;
+   tLast={x:e.clientX,y:e.clientY};tvApply();
+  }
+ });
+ function endPtr(e){
+  delete tPtr[e.pointerId];
+  var n=Object.keys(tPtr);
+  if(n.length<2)tPinch=null;
+  if(n.length===1){tLast={x:tPtr[n[0]].x,y:tPtr[n[0]].y};tDrag=true;}
+  if(!n.length){tDrag=false;v.classList.remove('drag');}
+ }
+ v.addEventListener('pointerup',endPtr);
+ v.addEventListener('pointercancel',endPtr);
+ v.addEventListener('wheel',function(e){
+  e.preventDefault();
+  var r=v.getBoundingClientRect();
+  treeZoomAt(e.clientX-r.left,e.clientY-r.top,tv.s*Math.exp(-e.deltaY*0.0016));
+ },{passive:false});
+ $('treeNodes').addEventListener('click',function(e){
+  var n=e.target.closest?e.target.closest('.tnode'):null;
+  if(n)treeInfo(n.getAttribute('data-perk'));
+ });
+ $('treeZoom').addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('button'):null;if(!b)return;
+  if(b.id==='treeClose')return closeTree();
+  var r=$('treeView').getBoundingClientRect(),z=b.getAttribute('data-tz');
+  if(z==='in')treeZoomAt(r.width/2,r.height/2,tv.s*1.25);
+  else if(z==='out')treeZoomAt(r.width/2,r.height/2,tv.s/1.25);
+  else treeFit();
+ });
+ $('tiClose').addEventListener('click',function(){$('treeInfo').classList.remove('on');});
+ $('treeInfo').addEventListener('click',function(e){if(e.target.id==='treeInfo')$('treeInfo').classList.remove('on');});
+ $('tiBuy').addEventListener('click',function(){var id=this.getAttribute('data-buyperk');if(id)buyPerk(id);});
+}
+window.addEventListener('resize',function(){
+ if($('tree').classList.contains('on'))treeFit();
+});
+function openTree(){
+ if(!treeBuilt){treeBuilt=true;treeBuild();treeInit();}
+ treeBuild();
+ $('tree').classList.add('on');
+ if(!treeFitted)requestAnimationFrame(treeFit);
+}
+function closeTree(){
+ $('tree').classList.remove('on');$('treeInfo').classList.remove('on');
+ var tl=document.querySelectorAll('.tab'),j;
+ for(j=0;j<tl.length;j++)tl[j].className='tab'+(tl[j].getAttribute('data-t')===tab?' on':'');
+}
+
+
+var tabs=document.querySelectorAll('.tab');
+for(var ti=0;ti<tabs.length;ti++){(function(t){t.addEventListener('click',function(){
+ var tt=t.getAttribute('data-t'),j;
+ for(j=0;j<tabs.length;j++)tabs[j].classList.remove('on');
+ t.classList.add('on');
+ if(tt==='tree'){openTree();return;}
+ if(!S.opt.panel){S.opt.panel=1;applyPanel(true);save();}
+ tab=tt;render();
+});})(tabs[ti]);}
+$('handle').addEventListener('click',togglePanel);
+
+var last=performance.now(),acc=0,autoCd=0;
+function tick(now){
+ var dt=Math.min((now-last)/1000,1);last=now;
+ mgTick(dt);
+
+ if(boostT>0){boostT-=dt;if(boostT<0)boostT=0;}
+ /* éclipse gravitationnelle : elle revient périodiquement, quel que soit le palier */
+ if(eclT>0){
+  eclT-=dt;if(eclT<0)eclT=0;
+  if(eclT===0)eclWait=BAL.eclipseDelay*(0.75+Math.random()*0.6);
+ }else{
+  eclWait-=dt;
+  if(eclWait<=0){
+   eclT=BAL.eclipseDur;eclWait=BAL.eclipseDelay;S.eclipses++;
+   toast('🌑 Éclipse gravitationnelle ! Tous les gains x'+BAL.eclipseMul+' pendant '+BAL.eclipseDur+' s',1);
+   vib([60,40,60,40]);
+   if(S.opt.fx)warp=Math.max(warp,0.7);
+  }
+ }
+ /* harmonique : elle retombe dès que le rythme est cassé */
+ if(harm>0&&performance.now()-lastTapAt>BAL.harmWindow*1.4)harm=Math.max(0,harm-dt*12);
+ /* ---- Surcharge quantique : charge 10 s, overload 5 s, retour 2,5 s ---- */
+ if(qo){
+  qo.t+=dt;
+  if(qo.ph===0){
+   if(qo.t>=BAL.qoCharge){
+    qo.ph=1;qo.t=0;qo.pw=Math.min(1,qo.taps/BAL.qoTapGoal);qoFlash=1;
+    if(S.opt.fx)warp=1;pulse=1;
+    burst(70,'#9af0ff');spawnAbsorb(W/2,H_/2,60,290);
+    vib([80,40,120,40,200]);
+    toast('⚛️ SURCHARGE x'+Math.round(qoMul())+' · aspiration maximale !');
+   }
+  }else if(qo.ph===1){
+   qo.sp-=dt;
+   if(qo.sp<=0){
+    qo.sp=0.06;
+    for(var qi=0;qi<2;qi++){
+     var qa=Math.random()*6.283,qr=Math.min(W,H_)*(0.25+Math.random()*0.3);
+     spawnAbsorb(W/2+Math.cos(qa)*qr,H_/2+Math.sin(qa)*qr*0.8,8,286);
+    }
+   }
+   if(qo.t>=BAL.qoOverload){qo.ph=2;qo.t=0;}
+  }else if(qo.t>=BAL.qoRecover){qo=null;}
+ }
+ if(S.qe&&Date.now()>=S.qe)qeEnd();
+
+ var a=autoVal();
+ if(a>0)gain(a*dt);
+
+ /* combo : il redescend vite quand on arrête de taper (plafonné à 50) */
+ if(comboT>0){comboT-=dt;if(comboT<=0)combo=0;}
+ else if(combo>0)combo=Math.max(0,combo-dt*14);
+ /* instabilité : refroidissement lent quand on arrête de taper */
+ if(heatCool>0)heatCool=Math.max(0,heatCool-dt);
+ if(heatCd>0)heatCd=Math.max(0,heatCd-dt);
+ if(heatHit>0)heatHit=Math.max(0,heatHit-dt*1.8);
+ if(heat>0&&performance.now()-lastTapAt>650)heat=Math.max(0,heat-dt*BAL.heatDecay);
+ if(heat>75&&!heatWarned){heatWarned=true;toast('⚠️ Instabilité critique : purge avec PURGER ou marque une pause',1);}
+ if(heat<45)heatWarned=false;
+
+ if(!boom){
+  var intensity=Math.min(14,Math.log10(1+a)*2.2+lv('rain')*0.8)*(1+pkSum('oSpawn')*0.5);
+  if(eclT>0)intensity*=1.8;   /* l'éclipse fait affluer la matière */
+  if(qo&&qo.ph===1)intensity*=2.2;   /* la surcharge aspire tout */
+  rockAcc+=dt*intensity;
+  while(rockAcc>=1&&rocks.length<pq().rock){rockAcc-=1;spawnRock(false);}
+  if(rockAcc>=1)rockAcc=0;
+  gAcc+=dt*(0.03+0.02*lv('rain')+(eclT>0?0.10:0));
+  if(gAcc>=1){gAcc=0;spawnRock(true);}
+  /* étoile à neutrons */
+  if(starEnt){
+   starEnt.t+=dt;
+   starEnt.spin+=dt*3.4;
+   starEnt.a+=dt*0.45;
+   starEnt.d+=(Math.min(W,H_)*0.33-starEnt.d)*dt*0.6;
+   starEnt.x=W/2+Math.cos(starEnt.a)*starEnt.d;
+   starEnt.y=H_/2+Math.sin(starEnt.a)*starEnt.d*0.72;
+   if(starEnt.t>BAL.starLife){
+    starEnt=null;starTimer=starDelaySec()+Math.random()*25;
+   }
+  }else{
+   starTimer-=dt;
+   if(starTimer<=0){spawnStar();}
+  }
+  /* buff neutronique + aura bleue laissée par un pulsar */
+  if(neutT>0){neutT-=dt;if(neutT<0)neutT=0;}
+  if(blueGlow>0)blueGlow=Math.max(0,blueGlow-dt*0.5);
+  /* corps célestes errants : ils spiralent puis se font absorber */
+  if(!bodyEnt){
+   bodyTimer-=dt;
+   if(bodyTimer<=0)spawnBody();
+  }else{
+   bodyEnt.u+=dt/bodyEnt.dur;
+   var be=Math.pow(Math.min(1,bodyEnt.u),0.85);
+   bodyEnt.r=bodyEnt.r0*(1-be)+9*be;
+   bodyEnt.a+=dt*(1.2+2.8*(1-be));
+   bodyEnt.spin+=dt*1.6;
+   bodyEnt.x=W/2+Math.cos(bodyEnt.a)*bodyEnt.r;
+   bodyEnt.y=H_/2+Math.sin(bodyEnt.a)*bodyEnt.r*0.74;
+   if(bodyEnt.u>=1)absorbBody(false);
+  }
+ }
+
+ S.mass-=lossRate()*dt;
+ if(!isFinite(S.mass))S.mass=1;
+ if(S.mass<=0){S.mass=0;if(!boom)implode(true);}
+ /* filet de sécurité : une explosion bloquée ne gèle jamais la partie */
+ if(boom&&performance.now()-boom.t0>6500){boom=null;if(!bhBirth)startBhBirth();}
+
+ var si=stageOf(S.mass);
+ if(si>S.maxStage)S.maxStage=si;
+ if(si!==lastSt){
+  startStageTrans(si>lastSt?1:-1,lastSt,si);
+  var snEl=$('stageName');
+  if(snEl){snEl.classList.remove('pop');void snEl.offsetWidth;snEl.classList.add('pop');}
+  if(si>lastSt){
+   if(S.opt.fx)warp=Math.max(warp,0.5);
+   vib([60,40,60]);
+   render();
+  }else{
+   /* régression : le disque est aspiré au lieu de disparaître d'un coup */
+   diskSuction=1;
+   spawnSuction();
+   if(S.opt.fx)warp=Math.max(warp,0.35);
+   if(performance.now()-lastRegT>2500){
+    lastRegT=performance.now();
+    vib([50,25,25]);
+   }
+  }
+  /* entrée / sortie de la catégorie galaxie : animation dédiée */
+  var wasGal=!!STAGES[lastSt].gal,isGal=!!STAGES[si].gal;
+  if(isGal&&!wasGal){
+   galFade=0;galExit=0;startGalAnim(1);
+   toast('🌌 Formation galactique — la poussière tourbillonne autour du trou noir',1);
+   vib([30,40,30,40]);
+  }
+  if(!isGal&&wasGal){
+   galExit=STAGES[lastSt].gal;galFade=1;startGalAnim(-1);
+   if(S.opt.fx)warp=Math.max(warp,0.6);
+   toast('💥 La galaxie se disperse — expulsion de matière',1);
+   vib([80,40,120]);
+  }
+  lastSt=si;
+ }
+
+ /* HUD */
+ var nx=STAGES[si+1],pr=progress(S.mass,si),pct=Math.floor(pr*100);
+ var lr=lossRate();
+ $('mass').textContent=fmt(S.mass);
+ /* rayon de Schwarzschild : 2,95 km par unité de masse solaire */
+ $('rs').textContent=fmt(S.mass*2.95)+' km';
+ $('rsSub').textContent='rayonnement −'+fmt(lr)+' /s';
+ var tdp=$('treeDot');
+ if(tdp){if(S.tokens>0){tdp.style.display='inline-block';tdp.textContent=S.tokens;}else tdp.style.display='none';}
+ $('stageName').innerHTML=STAGES[si].n+(combo>=5?'  🔥x'+combo:'')+(nx?'<br><small style="font-size:11px;font-weight:700">'+pct+'% vers '+nx.n+'</small>':'');
+ $('zoomInfo').textContent='Zoom x'+zoom.toPrecision(2);
+ $('drain').textContent='Record : '+fmt(S.record);
+ $('barfill').style.width=(nx?pct:100)+'%';
+ $('barfill').style.background='linear-gradient(90deg,'+H(dc[0],dc[1],dc[2]-12,1)+','+H(dc[0],dc[1],dc[2]+8,1)+')';
+ var hb=$('heatbar'),hf=$('heatfill'),ht=$('heatTxt'),hbt=$('heatBtn');
+ if(heat>0.4||heatCool>0)hb.className='on';else hb.className='';
+ hf.style.width=Math.max(0,Math.min(100,heat))+'%';
+ if(heatCool>0)ht.textContent='REFROIDISSEMENT '+Math.ceil(heatCool)+'s · gains ÷2';
+ else ht.textContent='INSTABILITÉ '+Math.round(heat)+'% · x'+heatMul().toFixed(2);
+ if(heatCd>0){hbt.className='off';hbt.textContent=Math.ceil(heatCd)+'s';}
+ else{hbt.className='';hbt.textContent='PURGER';}
+ var cb=$('comboBar');cb.style.width=(combo/BAL.comboCap*100)+'%';
+ var bc=$('boostChip');
+ if(qo&&qo.ph===0){bc.className='on';bc.textContent='⚛️ CHARGE '+Math.ceil(BAL.qoCharge-qo.t)+'s · '+qo.taps+' taps';}
+ else if(qo&&qo.ph===1){bc.className='on';bc.textContent='⚛️ x'+Math.round(qoMul())+' · '+Math.ceil(BAL.qoOverload-qo.t)+'s';}
+ else if(qo&&qo.ph===2){bc.className='on';bc.textContent='⚛️ rotation en baisse…';}
+ else if(eclT>0){bc.className='on';bc.textContent='🌑 x'+BAL.eclipseMul+' · '+Math.ceil(eclT)+'s';}
+ else if(qeLeft()>0){bc.className='on';bc.textContent='🧬 ÷4 dans '+Math.ceil(qeLeft()/1000)+'s';}
+ else if(neutT>0){bc.className='on';bc.textContent='💫 x'+NEUT_MUL+' · '+Math.ceil(neutT)+'s';}
+ else if(boostT>0){bc.className='on';bc.textContent='⚡ x'+BAL.boostMul+' · '+Math.ceil(boostT)+'s';}
+ else if(bc.className!==''){bc.className='';}
+ var hc=$('harmChip');
+ if(harm>=4){hc.className='on';hc.textContent='🎵 x'+harmMul().toFixed(2);}
+ else if(hc.className!==''){hc.className='';}
+
+ /* auto-achat */
+ if(S.opt.auto||pkOwn('v6')){
+  autoCd-=dt;
+  if(autoCd<=0){
+   autoCd=0.6;
+   var bestU=null,bestC=1e300;
+   for(var ui=0;ui<UPS.length;ui++){
+    var uu=UPS[ui],ul=lv(uu.id);
+    if(uu.max&&ul>=uu.max)continue;
+    var cc=cost(uu,ul);
+    if(cc<bestC){bestC=cc;bestU=uu;}
+   }
+   if(bestU&&bestC<=S.mass*0.35){S.mass-=bestC;S.ups[bestU.id]=lv(bestU.id)+1;if(MG.ph===2&&MG.run==='storm')MG.total=Math.max(0,MG.total-bestC);}
+  }
+ }
+
+ /* rafraîchissement des cartes */
+ acc+=dt;
+ if(acc>0.5){
+  acc=0;
+  for(var i=0;i<ACH.length;i++){var A=ACH[i];if(!S.ach[A.id]&&A.f()){S.ach[A.id]=1;toast('🏆 Succès : '+A.n+' (+2%)',1);vib([40,40,40]);}}
+  if(tab!=='set'&&!holdT)render();
+ }
+ requestAnimationFrame(tick);
+}
+setInterval(save,5000);
+document.addEventListener('visibilitychange',function(){
+ if(document.hidden){save();return;}
+ if(S.opt.wake&&!wakeLock){applyWake();}
+});
+
+/* gains hors ligne : 50% de la production NETTE, 2h maximum */
+if(S.t){
+ var away=Math.min((Date.now()-S.t)/1000,7200);
+ if(away>60){
+  var net=(autoVal()-lossRate())*away*0.5*(1+pkSum('gOffline'));
+  if(net>0){gain(net);setTimeout(function(){toast('Pendant ton absence : +'+fmt(net)+' de masse',1);},700);}
+ }
+}
+lastSt=stageOf(S.mass);
+if(S.opt.wake)applyWake();
+applyPanel(!!S.opt.panel);
+applyParts();
+startBhBirth();
+render();requestAnimationFrame(frame);requestAnimationFrame(tick);
+});
+</script>
+<script>
+/* ===== VÉRIFICATION DES MISES À JOUR =====
+   Au lancement : lit version.json sur GitHub et compare avec la version qui tourne.
+   Si la version ou l'empreinte du code diffèrent, un bandeau propose d'installer. */
+(function(){
+ var U=window.S2BH_UPD, bar=document.getElementById('upd'), txt=document.getElementById('updTxt'),
+     go=document.getElementById('updGo'), no=document.getElementById('updNo');
+ if(!U||!bar||!go||!txt)return;
+ var base=['https://raw.githubusercontent.com/'+U.owner+'/'+U.repo+'/'+U.branch+'/',
+           'https://cdn.jsdelivr.net/gh/'+U.owner+'/'+U.repo+'@'+U.branch+'/'],
+     src=null, man=null, busy=false;
+ function getTxt(u){
+  return fetch(u,{cache:'no-store'}).then(function(r){
+   if(!r.ok)throw new Error('http '+r.status);
+   return r.text();
+  });
+ }
+ /* essaie les deux hébergeurs, garde celui qui répond */
+ function find(path){
+  var i=0;
+  function next(){
+   if(i>=base.length)return Promise.reject(new Error('offline'));
+   var b=base[i++];
+   return getTxt(b+path+'?t='+Date.now()).then(function(t){src=b;return t;},next);
+  }
+  return next();
+ }
+ function shaOf(code){
+  if(!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.Promise))return Promise.resolve(null);
+  try{
+   return crypto.subtle.digest('SHA-256',new TextEncoder().encode(code.replace(/sha:'[0-9a-f]{0,64}'/,"sha:''"))).then(function(buf){
+    var a=new Uint8Array(buf),s='';
+    for(var i=0;i<a.length;i++)s+=(a[i]<16?'0':'')+a[i].toString(16);
+    return s;
+   },function(){return null;});
+  }catch(e){return Promise.resolve(null);}
+ }
+ function show(m){
+  var d=m.n&&m.n!==U.ver?'Mise à jour '+m.n:'Mise à jour disponible';
+  txt.textContent=d;
+  bar.classList.add('on');
+ }
+ function check(){
+  if(navigator.onLine===false)return;
+  find(U.man).then(function(t){
+   var m;try{m=JSON.parse(t);}catch(e){return;}
+   if(!m||!m.v)return;
+   if(m.v===U.ver&&(!m.sha||!U.sha||m.sha===U.sha))return;
+   man=m;show(m);
+  }).catch(function(){});
+ }
+ function install(){
+  if(busy||!man)return;
+  busy=true;go.disabled=true;no.style.display='none';
+  txt.textContent='Installation…';
+  find(man.file||U.file).then(function(code){
+   return shaOf(code).then(function(h){
+    if(h&&man.sha&&h!==man.sha)throw new Error('empreinte');
+    if(code.indexOf('S2BH_UPD')<0||code.indexOf("ver:'"+man.v+"'")<0)throw new Error('code');
+    try{
+     localStorage.setItem('s2bh_upd_code',code);
+     localStorage.setItem('s2bh_upd_ver',man.v);
+    }catch(e){throw new Error('stockage');}
+    txt.textContent='Redémarrage…';
+    setTimeout(function(){location.reload();},400);
+   });
+  }).catch(function(){
+   busy=false;go.disabled=false;no.style.display='';
+   txt.textContent='Échec — réessaie plus tard';
+  });
+ }
+ /* le bandeau est posé sur la scène : ses touches ne doivent pas taper le trou noir */
+ bar.addEventListener('pointerdown',function(e){e.stopPropagation();});
+ bar.addEventListener('pointerup',function(e){e.stopPropagation();});
+ go.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();install();});
+ no.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();bar.classList.remove('on');});
+ window.addEventListener('online',function(){if(!busy&&!bar.classList.contains('on'))check();});
+ setTimeout(check,1500);
+})();
+</script>
+</body>
+</html>
