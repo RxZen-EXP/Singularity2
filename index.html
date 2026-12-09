@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.0.1',sha:'96c8b24d707b301ad519f14f750d2d71f012042dbb4e16b19e47d31c4c882979',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.1.0',sha:'f7ac7c3b77711f8efccade8ae0e0ca5fb63a15dc73674d5c3373f03eaa3debec',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -133,10 +133,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0418;font-family:'T
 .nstar.dim{filter:grayscale(1) brightness(.55);box-shadow:none}
 .nstar.dim:before,.nstar.dim:after{opacity:.25;box-shadow:none}
 .btn.star.off{background:linear-gradient(#8a7aa8,#5f5078);color:#2b2140;box-shadow:inset 0 3px 0 #b6a8d0,0 4px 0 #000}
-.holdwrap{position:fixed;border-radius:12px;pointer-events:none;z-index:40;overflow:hidden;background:rgba(10,4,24,.9);box-shadow:inset 0 0 0 3px #000}
-.holdwrap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe066,#ff8a1a);opacity:.9;transition:width .5s linear}
+/* barre de maintien : petite ligne collée sous le bouton, le bouton ne change pas */
+.holdwrap{position:fixed;border-radius:99px;pointer-events:none;z-index:40;overflow:hidden;background:rgba(8,3,20,.85);box-shadow:inset 0 0 0 1px #000}
+.holdwrap i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffe066,#ff8a1a);transition:width .5s linear}
 .card.gift{background:linear-gradient(#6a5216,#4a3a10);box-shadow:inset 0 3px 0 #ffd84a,0 4px 0 #000,0 0 18px rgba(255,216,74,.35)}
-.holdwrap b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#fff;letter-spacing:1px;text-shadow:0 2px 0 #000,0 0 8px #ffb020}
 .row2{display:flex;gap:8px;margin-bottom:9px}
 .row2 .btn{flex:1;min-width:0}
 @media(max-width:400px){.tab{font-size:8.5px;padding:9px 0}.tab .dot{font-size:8px;min-width:13px}}
@@ -205,7 +205,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 <div id="toastBar"><span id="toastTxt"></span></div>
 <div class="hud">
 <div class="stat"><small>Masse</small><b id="mass">0</b></div>
-<div class="stat"><small>Rayonnement de Hawking</small><b id="rs">0 km</b><i id="rsSub">rayonnement −0 /s</i></div>
+<div class="stat"><small>Rayonnement de Hawking</small><b id="rs">−0 /s</b><i id="rsSub">−0 %/s</i></div>
 </div>
 <div id="stage">
 <div id="upd"><span id="updTxt">Mise à jour disponible</span><button id="updGo" type="button">INSTALLER</button><button id="updNo" type="button" aria-label="Plus tard">✕</button></div>
@@ -313,9 +313,10 @@ var BAL={
  comboStep:0.01,    /* +1% par palier de 5 combo, et par niveau de Frénésie */
  comboCap:50,       /* combo plafonné : plus de multiplicateur infini */
  stageBonus:0.04,   /* +4% de production par palier atteint */
- /* Rayon de Schwarzschild plus mordant : la perte monte plus vite et
-    plafonne à 3 %/s, de quoi punir l'inaction sans rendre le jeu impossible. */
- lossK:0.0016, lossExp:0.075, lossCap:0.035,
+ /* Rayonnement de Hawking : la perte monte avec la masse record et plafonne
+    à 12 %/s. À 4 000 de masse on perd ~60/s (avant : 12/s). Plus mordant,
+    mais la production et les réductions (bouclier, ancre) restent devant. */
+ lossK:0.0040, lossExp:0.16, lossCap:0.12,
  boostMul:2, boostTime:18,
  starDelay:55, starLife:20,
  maxHpSec:18,       /* PV de l'étoile à neutrons ≈ secondes de production */
@@ -2928,7 +2929,7 @@ function render(){
  else{
   var dg=dustGain(),qn=quotaNow(),qpc=Math.floor(Math.min(1,S.record/qn)*100);
   h+='<div class="card"><div class="ic">💥</div><div class="tx"><b>Implosion (prestige)</b><span>'+
-   (dg>0?('Masse record : '+fmt(S.record)+'. Tu gagnerais '+fmt(dg)+' poussière d\'étoiles. Masse, améliorations et rayon de Schwarzschild repartent à zéro ; la poussière et ses améliorations restent.')
+   (dg>0?('Masse record : '+fmt(S.record)+'. Tu gagnerais '+fmt(dg)+' poussière d\'étoiles. Masse, améliorations et rayonnement repartent à zéro ; la poussière et ses améliorations restent.')
        :('Quota de poussière : il faut '+fmt(qn)+' de masse record (tu es à '+qpc+'%). En dessous, l\'implosion ne rapporte rien : elle reste bloquée.'))+'</span></div></div>';
   h+='<div class="card"><div class="tx"><b>Implosions faites : '+S.imp+'</b><span>'+(dg>0?'La poussière survit à l\'implosion. Les éclats, eux, viennent de l\'effondrement cosmique. Touche deux fois pour confirmer.':'Atteins le quota de masse pour débloquer l\'implosion.')+'</span></div>'+
    (dg>0?'<div class="btn red" id="implode">'+(impArm?'SÛR ?':'IMPLOSER')+'</div>':'<div class="btn off" data-blocked="1">BLOQUÉ</div>')+'</div>';
@@ -3167,8 +3168,10 @@ function holdBarShow(b){
  holdBarHide();
  var r=b.getBoundingClientRect();
  var d=document.createElement('div');d.className='holdwrap';
- d.style.left=r.left+'px';d.style.top=r.top+'px';d.style.width=r.width+'px';d.style.height=r.height+'px';
- d.innerHTML='<i></i><b>MAX</b>';
+ /* 4 px de haut, juste sous le bouton : le bouton garde son aspect */
+ d.style.left=(r.left+3)+'px';d.style.top=(r.bottom+2)+'px';
+ d.style.width=Math.max(10,r.width-6)+'px';d.style.height='4px';
+ d.innerHTML='<i></i>';
  document.body.appendChild(d);holdBarEl=d;
  var f=d.firstChild;
  /* double rAF : la transition part bien de 0 */
@@ -3564,9 +3567,9 @@ function tick(now){
  var nx=STAGES[si+1],pr=progress(S.mass,si),pct=Math.floor(pr*100);
  var lr=lossRate();
  $('mass').textContent=fmt(S.mass);
- /* rayon de Schwarzschild : 2,95 km par unité de masse solaire */
- $('rs').textContent=fmt(S.mass*2.95)+' km';
- $('rsSub').textContent='rayonnement −'+fmt(lr)+' /s';
+ /* rayonnement de Hawking : masse perdue par seconde, et sa part de la masse */
+ $('rs').textContent='−'+fmt(lr)+' /s';
+ $('rsSub').textContent='−'+((S.mass>0?lr/S.mass*100:0).toFixed(1)).replace('.',',')+' %/s';
  var tdp=$('treeDot');
  if(tdp){if(S.tokens>0){tdp.style.display='inline-block';tdp.textContent=S.tokens;}else tdp.style.display='none';}
  $('stageName').innerHTML=STAGES[si].n+(combo>=5?'  🔥x'+combo:'')+(nx?'<br><small style="font-size:11px;font-weight:700">'+pct+'% vers '+nx.n+'</small>':'');
