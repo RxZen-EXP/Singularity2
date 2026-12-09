@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.1.3',sha:'e6c8bb71b1e89adbbe8a0f88ca38dd4251a700b3beab0f97e75cb4627d1b18cd',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.1.4',sha:'68b65231e291f71ab5f14f53a1f3710ff557dd50695ed896fd2691f6ca68a5d0',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -978,16 +978,34 @@ var galFade=0,galExit=0,galAnim=null,galP=[],mergeFx=null;
 var trSt=null;
 /* ----- Corps célestes errants absorbés par le trou noir ----- */
 var bodyEnt=null,bodyTimer=55;
-function radiusOf(m){return 8+Math.pow(m,0.28)*2.2;}
+/* Rayon du trou noir en unités monde. Une sauvegarde aberrante (valeur infinie
+   ou NaN) ne doit jamais donner un rayon infini : sinon plus aucun zoom ne
+   peut le ramener dans le cadre. */
+function radiusOf(m){
+ m=+m;
+ if(!isFinite(m)||m<1)m=1;
+ if(m>1e300)m=1e300;
+ return 8+Math.pow(m,0.28)*2.2;
+}
+/* rayon réellement dessiné : jamais plus de 34 % du plus petit côté du cadre */
+function screenR(){
+ var r=worldR*zoom,cap=Math.min(W,H_)*0.34;
+ if(!isFinite(r)||r<=0)return Math.min(W,H_)*0.02;
+ return r>cap?cap:r;
+}
 function updateZoom(){
  var target=Math.min(W,H_)*0.28;
- if(!(target>0)||!isFinite(worldR)||worldR<=0){zoom=zoomTarget=1;return;}
- /* boucle bornée : jamais de while infini sur un zoom qui dégénère */
- for(var g=0;g<40&&worldR*zoomTarget>target;g++)zoomTarget*=0.5;
- if(worldR*zoomTarget>target){zoomTarget=target/worldR;if(S.opt.fx)warp=1;}
- zoom+=(zoomTarget-zoom)*0.06;
+ if(!isFinite(worldR)||worldR<=0)worldR=radiusOf(S.mass);
+ if(!(target>0)||!(worldR>0)||!isFinite(worldR)){zoom=zoomTarget=1;return;}
+ var want=target/worldR;
+ if(want>1)want=1;
+ zoomTarget=want;
+ /* au chargement ou après un gros saut de masse (retour dans l'appli, gain hors
+    ligne), on colle au zoom voulu au lieu de glisser pendant des secondes :
+    le trou noir ne remplit jamais l'écran */
+ if(!isFinite(zoom)||zoom<=0||zoom>zoomTarget*4||zoom<zoomTarget*0.25)zoom=zoomTarget;
+ else zoom+=(zoomTarget-zoom)*0.06;
  if(!isFinite(zoom)||zoom<=0)zoom=zoomTarget;
- if(Math.abs(zoom-zoomTarget)<zoomTarget*0.01)zoom=zoomTarget;
 }
 
 var disk=[];
@@ -2418,13 +2436,13 @@ function frame(t){
   var qspin=qoSpinNow();
   spinTrailQ=Math.min(1,qspin/(BAL.qoSpin||1));
   stepDisk((1+Math.min(S.imp,10)*0.02)*(1+diskSuction*2.2)*(1+spinBoost*BAL.spinKick)*(1+qspin));
-  var r=worldR*zoom*(1+pulse*0.08);
+  var r=screenR()*(1+pulse*0.08);
   var bsc=birthScale(t);
   if(bsc>0.02)drawHole(r*bsc,stNow,dc);
   drawHeatFx(r);
   drawQo(t,r);
   drawQe(t,r);
-  drawRocks(worldR*zoom);
+  drawRocks(screenR());
   drawSuction();
   drawBody(t);
   drawStarEnt(t);
