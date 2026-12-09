@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.1.2',sha:'a2509e7a5cc4b3c8c90c4c4212567bdb34979ba82366d0204e1bd910454cc43a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.1.3',sha:'e6c8bb71b1e89adbbe8a0f88ca38dd4251a700b3beab0f97e75cb4627d1b18cd',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -3653,6 +3653,7 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
  var U=window.S2BH_UPD, bar=document.getElementById('upd'), txt=document.getElementById('updTxt'),
      go=document.getElementById('updGo'), no=document.getElementById('updNo');
  if(!U||!bar||!go||!txt)return;
+ var dismissed=false, pollT=null;
  /* trois hébergeurs : les deux CDN peuvent servir un fichier en cache,
     l'API GitHub donne toujours la dernière version */
  var base=['https://raw.githubusercontent.com/'+U.owner+'/'+U.repo+'/'+U.branch+'/',
@@ -3671,11 +3672,12 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
  }
  /* lit version.json chez les deux hébergeurs et garde la version la plus
     récente : un CDN peut encore servir un fichier en cache après un envoi */
- function newestManifest(cb){
+ function newestManifest(cb,srcs){
   var i=0,best=null;
+  srcs=srcs||base;
   function next(){
-   if(i>=base.length){cb(best);return;}
-   var b=base[i++];
+   if(i>=srcs.length){cb(best);return;}
+   var b=srcs[i++];
    getTxt(srcUrl(b,U.man)).then(function(t){
     var m;try{m=JSON.parse(t);}catch(e){m=null;}
     if(m&&m.v&&(!best||cmpVer(m.v,best.v)>0))best=m;
@@ -3701,20 +3703,42 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
   }catch(e){return Promise.resolve(null);}
  }
  function show(m){
-  var d=m.n&&m.n!==U.ver?'Mise à jour '+m.n:'Mise à jour disponible';
+  if(dismissed)return;                     /* la croix le cache pour la session */
+  var d=m.v?'Mise à jour '+m.v+' disponible':'Mise à jour disponible';
+  if(bar.classList.contains('on')){        /* déjà affiché : on ne le recrée pas */
+   if(txt.textContent!==d)txt.textContent=d;
+   return;
+  }
   txt.textContent=d;
   bar.classList.add('on');
  }
- function check(){
-  if(navigator.onLine===false)return;
+ /* vérification : les deux CDN à chaque passage, l'API GitHub au plus une
+    fois par 5 minutes (elle est limitée en débit) */
+ var POLL=5000, API_MIN=300000, lastApi=0, polling=false;
+ function check(deep){
+  if(navigator.onLine===false||dismissed||busy||polling)return;
+  var srcs=base.slice(0,2);
+  if(deep&&Date.now()-lastApi>API_MIN){lastApi=Date.now();srcs=base.slice(0,3);}
+  polling=true;
   newestManifest(function(m){
+   polling=false;
    if(!m||!m.v)return;
    var c=cmpVer(m.v,U.ver);
    /* une version plus vieille ne doit jamais déclencher un retour en arrière */
    if(c<0)return;
    if(c===0&&(!m.sha||!U.sha||m.sha===U.sha))return;
    man=m;show(m);
-  });
+  },srcs);
+ }
+ /* contrôle en continu, en pause quand l'appli passe en arrière-plan */
+ function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
+ function startPoll(){
+  stopPoll();
+  if(document.hidden)return;
+  pollT=setInterval(function(){
+   if(document.hidden){stopPoll();return;}
+   check(true);
+  },POLL);
  }
  /* télécharge le code et passe à l'hébergeur suivant si l'empreinte ne colle pas
     (un fichier en cache peut être plus vieux que version.json) */
@@ -3753,9 +3777,14 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
  bar.addEventListener('pointerdown',function(e){e.stopPropagation();});
  bar.addEventListener('pointerup',function(e){e.stopPropagation();});
  go.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();install();});
- no.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();bar.classList.remove('on');});
- window.addEventListener('online',function(){if(!busy&&!bar.classList.contains('on'))check();});
- setTimeout(check,1500);
+ no.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();dismissed=true;bar.classList.remove('on');});
+ window.addEventListener('online',function(){check(true);startPoll();});
+ window.addEventListener('offline',stopPoll);
+ document.addEventListener('visibilitychange',function(){
+  if(document.hidden)stopPoll();
+  else{check(true);startPoll();}
+ });
+ setTimeout(function(){check(true);startPoll();},1500);
 })();
 </script>
 </body>
