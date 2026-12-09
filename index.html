@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.1.0',sha:'f7ac7c3b77711f8efccade8ae0e0ca5fb63a15dc73674d5c3373f03eaa3debec',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.1.1',sha:'0da9271e295954c87ab6577b2147dfb6ad08a1dce4b9db751b5bbb45e9a0929a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -3662,15 +3662,26 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
    return r.text();
   });
  }
- /* essaie les deux hébergeurs, garde celui qui répond */
- function find(path){
-  var i=0;
+ /* lit version.json chez les deux hébergeurs et garde la version la plus
+    récente : un CDN peut encore servir un fichier en cache après un envoi */
+ function newestManifest(cb){
+  var i=0,best=null;
   function next(){
-   if(i>=base.length)return Promise.reject(new Error('offline'));
+   if(i>=base.length){cb(best);return;}
    var b=base[i++];
-   return getTxt(b+path+'?t='+Date.now()).then(function(t){src=b;return t;},next);
+   getTxt(b+U.man+'?t='+Date.now()).then(function(t){
+    var m;try{m=JSON.parse(t);}catch(e){m=null;}
+    if(m&&m.v&&(!best||cmpVer(m.v,best.v)>0))best=m;
+    next();
+   },next);
   }
-  return next();
+  next();
+ }
+ /* compare deux versions « x.y.z » : -1 plus vieille, 0 égale, 1 plus récente */
+ function cmpVer(a,b){
+  var x=String(a).split('.'),y=String(b).split('.');
+  for(var i=0;i<3;i++){var p=+(x[i]||0),q=+(y[i]||0);if(p!==q)return p<q?-1:1;}
+  return 0;
  }
  function shaOf(code){
   if(!(window.crypto&&crypto.subtle&&window.TextEncoder&&window.Promise))return Promise.resolve(null);
@@ -3689,28 +3700,43 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
  }
  function check(){
   if(navigator.onLine===false)return;
-  find(U.man).then(function(t){
-   var m;try{m=JSON.parse(t);}catch(e){return;}
+  newestManifest(function(m){
    if(!m||!m.v)return;
-   if(m.v===U.ver&&(!m.sha||!U.sha||m.sha===U.sha))return;
+   var c=cmpVer(m.v,U.ver);
+   /* une version plus vieille ne doit jamais déclencher un retour en arrière */
+   if(c<0)return;
+   if(c===0&&(!m.sha||!U.sha||m.sha===U.sha))return;
    man=m;show(m);
-  }).catch(function(){});
+  });
+ }
+ /* télécharge le code et passe à l'hébergeur suivant si l'empreinte ne colle pas
+    (un fichier en cache peut être plus vieux que version.json) */
+ function fetchCode(path,m){
+  var i=0;
+  function next(){
+   if(i>=base.length)return Promise.reject(new Error('offline'));
+   var b=base[i++];
+   return getTxt(b+path+'?t='+Date.now()).then(function(code){
+    return shaOf(code).then(function(h){
+     if(h&&m.sha&&h!==m.sha)throw new Error('empreinte');
+     if(code.indexOf('S2BH_UPD')<0||code.indexOf("ver:'"+m.v+"'")<0)throw new Error('code');
+     return code;
+    });
+   }).catch(next);
+  }
+  return next();
  }
  function install(){
   if(busy||!man)return;
   busy=true;go.disabled=true;no.style.display='none';
   txt.textContent='Installation…';
-  find(man.file||U.file).then(function(code){
-   return shaOf(code).then(function(h){
-    if(h&&man.sha&&h!==man.sha)throw new Error('empreinte');
-    if(code.indexOf('S2BH_UPD')<0||code.indexOf("ver:'"+man.v+"'")<0)throw new Error('code');
-    try{
-     localStorage.setItem('s2bh_upd_code',code);
-     localStorage.setItem('s2bh_upd_ver',man.v);
-    }catch(e){throw new Error('stockage');}
-    txt.textContent='Redémarrage…';
-    setTimeout(function(){location.reload();},400);
-   });
+  fetchCode(man.file||U.file,man).then(function(code){
+   try{
+    localStorage.setItem('s2bh_upd_code',code);
+    localStorage.setItem('s2bh_upd_ver',man.v);
+   }catch(e){throw new Error('stockage');}
+   txt.textContent='Redémarrage…';
+   setTimeout(function(){location.reload();},400);
   }).catch(function(){
    busy=false;go.disabled=false;no.style.display='';
    txt.textContent='Échec — réessaie plus tard';
