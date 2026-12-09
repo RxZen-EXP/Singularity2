@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.1.4',sha:'68b65231e291f71ab5f14f53a1f3710ff557dd50695ed896fd2691f6ca68a5d0',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.2.0',sha:'dce65a4813ea54fba3c07fe3551c6a603268de29de8f50ccb787453dd728cb62',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -314,19 +314,19 @@ var BAL={
  comboCap:50,       /* combo plafonné : plus de multiplicateur infini */
  stageBonus:0.04,   /* +4% de production par palier atteint */
  /* Rayonnement de Hawking : la perte monte avec la masse record et plafonne
-    à 12 %/s. À 4 000 de masse on perd ~60/s (avant : 12/s). Plus mordant,
-    mais la production et les réductions (bouclier, ancre) restent devant. */
- lossK:0.0040, lossExp:0.16, lossCap:0.12,
+    à 5 %/s. Le plafond était de 12 %/s : dès 1,7e9 de record il écrasait la
+    frappe (4 % de masse par tap au maximum) et la partie n'avançait plus. */
+ lossK:0.0035, lossExp:0.16, lossCap:0.05,
  boostMul:2, boostTime:18,
  starDelay:55, starLife:20,
  maxHpSec:18,       /* PV de l'étoile à neutrons ≈ secondes de production */
  /* --- Quota de poussière : plus de duplication 1 masse = 1 poussière --- */
  dustQuota:2e9,     /* masse record MINIMALE pour gagner de la poussière */
- dustExp:0.15,      /* courbe au-delà du quota : lente et bornée */
+ dustExp:0.30,      /* courbe au-delà du quota : lente et bornée */
  dustCap:400,       /* plafond dur : la poussière reste une monnaie rare */
  dustMax:400,       /* gain maximal en une implosion */
  /* --- Effondrement cosmique : reset de simulation, jetons de l'arbre --- */
- cosmQuota0:1e6,    /* premier quota de masse record */
+ cosmQuota0:5e8,    /* premier quota de masse record, au-dessus du quota de poussière */
  cosmMul:1e4,       /* chaque effondrement multiplie le quota par 10 000 */
  cosmDiv:2,         /* rendement décroissant : +1 jeton / décade^(1/2) d'excédent */
  cosmCap:7,         /* jamais plus de 7 jetons pour un seul effondrement */
@@ -361,11 +361,19 @@ var BAL={
  /* --- Mini-jeux surprises : annoncés 15 s avant, puis l'épreuve démarre --- */
  mgFirst:40,        /* premier mini-jeu, en secondes après le chargement */
  mgWarn:15,         /* délai entre l'annonce et le départ */
- mgGapMin:150, mgGapMax:270,   /* intervalle aléatoire entre deux mini-jeux */
- mgTapDiv:40, mgTapCap:10      /* trou noir éphémère : coef = 1 + taps/40, max x10 */
+ mgGapMin:110, mgGapMax:190,   /* intervalle aléatoire entre deux mini-jeux */
+ mgTapDiv:40, mgTapCap:10,     /* trou noir éphémère : coef = 1 + taps/40, max x10 */
+ /* Récompenses d'épreuve : une part de la masse actuelle, sinon un mini-jeu
+    ne rapporte plus rien dès que la masse dépasse la frappe plate. */
+ mgMassPct:0.02, mgStormPay:1.2,
+ /* --- Quanta de Hawking : la masse perdue devient une monnaie --- */
+ qRate:2,
+ /* --- Boss de palier : un trou noir à abattre à chaque nouveau palier --- */
+ bossLife:30, bossMinStage:3
 };
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,
+ q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -511,6 +519,89 @@ var MODS=[
 {id:'mEcho',ic:'📡',n:'Écho gravitationnel',b:3,x:1.6,max:8,
  d:function(){return '+2% sur tous les gains · actuel : x'+(1+BAL.modEcho*ml('mEcho')).toFixed(2);}}
 ];
+
+/* ===== QUANTA DE HAWKING =====
+   Chaque seconde, une petite part de la masse perdue par rayonnement devient
+   un quantum. C'est une monnaie permanente : elle ne part ni à l'implosion ni
+   à l'effondrement. Trois lignes courtes, plafonnées. */
+var QUANTA=[
+{id:'qShield',ic:'🛡️',n:'Bouclier de Hawking',b:2,x:1.7,max:10,
+ d:function(){return '-3% de rayonnement par niveau · actuel : -'+(3*qt('qShield'))+'%';}},
+{id:'qTap',ic:'⚡',n:'Capture de radiation',b:2,x:1.7,max:10,
+ d:function(){return '+6% de frappe par niveau · actuel : x'+(1+0.06*qt('qTap')).toFixed(2);}},
+{id:'qDust',ic:'💎',n:'Condensation',b:2,x:1.7,max:8,
+ d:function(){return '+12% de poussière par implosion · actuel : x'+(1+0.12*qt('qDust')).toFixed(2);}}
+];
+function qt(i){return S.ql[i]||0;}
+
+/* ===== RELIQUES =====
+   Un effondrement cosmique donne le choix entre trois reliques permanentes.
+   Elles s'empilent et ne sont jamais perdues. */
+var RELICS=[
+{id:'rTap',ic:'⚡',n:'Éclat cinétique',d:'+10% de frappe, pour toujours.'},
+{id:'rAuto',ic:'🌌',n:'Éclat d\'accrétion',d:'+10% de production passive, pour toujours.'},
+{id:'rLoss',ic:'🛡️',n:'Éclat d\'horizon',d:'-4% de rayonnement, pour toujours.'},
+{id:'rDust',ic:'✨',n:'Éclat de poussière',d:'+8% de poussière par implosion, pour toujours.'},
+{id:'rGain',ic:'💠',n:'Éclat total',d:'+4% sur tous les gains, pour toujours.'},
+{id:'rQuanta',ic:'◈',n:'Éclat de radiation',d:'+20% de quanta gagnés, pour toujours.'}
+];
+function relicById(i){for(var j=0;j<RELICS.length;j++)if(RELICS[j].id===i)return RELICS[j];return null;}
+function rlN(i){return S.rl[i]||0;}
+function relicPick(n){
+ var pool=RELICS.slice(),out=[];
+ while(out.length<n&&pool.length)out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].id);
+ return out;
+}
+
+/* ===== CONTRATS JOURNALIERS =====
+   Trois objectifs tirés chaque jour à partir des compteurs existants.
+   Les récompenses tombent tout de suite : poussière, éclats ou quanta. */
+var CTR=[
+{id:'kTap',ic:'👆',n:'Tapote 400 fois',t:400,k:'tapN',rw:'dust',ra:1,rt:'1 ✨ poussière'},
+{id:'kRock',ic:'☄️',n:'Absorbe 40 astéroïdes',t:40,k:'rocks',rw:'dust',ra:1,rt:'1 ✨ poussière'},
+{id:'kBody',ic:'🌀',n:'Absorbe 4 corps errants',t:4,k:'bodies',rw:'shard',ra:2,rt:'2 ✴️ éclats'},
+{id:'kStar',ic:'💫',n:'Détruis 2 étoiles à neutrons',t:2,k:'kills',rw:'shard',ra:2,rt:'2 ✴️ éclats'},
+{id:'kMg',ic:'🎲',n:'Termine 2 mini-jeux',t:2,k:'mgn',rw:'shard',ra:1,rt:'1 ✴️ éclat + 1 ✨'},
+{id:'kImp',ic:'💥',n:'Implose 1 fois',t:1,k:'imp',rw:'dust',ra:2,rt:'2 ✨ poussière'},
+{id:'kStage',ic:'🌟',n:'Découvre un nouveau palier',t:1,k:'cdx',rw:'shard',ra:3,rt:'3 ✴️ éclats'},
+{id:'kBoss',ic:'🕳️',n:'Abats 1 trou noir de palier',t:1,k:'bossK',rw:'q',ra:2,rt:'2 ◈ quanta'}
+];
+function ctById(i){for(var j=0;j<CTR.length;j++)if(CTR[j].id===i)return CTR[j];return null;}
+function ctKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function ctPick(k){
+ var seed=0,i,j,pool=CTR.slice(),out=[];
+ for(i=0;i<k.length;i++)seed=(seed*31+k.charCodeAt(i))%999983;
+ for(i=0;i<3&&pool.length;i++){
+  seed=(seed*1103515245+12345)%2147483647;
+  j=Math.abs(seed)%pool.length;
+  out.push(pool.splice(j,1)[0].id);
+ }
+ return out;
+}
+function ctDay(){
+ var k=ctKey();
+ if(S.ct&&S.ct.d===k&&S.ct.r&&S.ct.r.length===3)return;
+ var b={},i;
+ for(i=0;i<CTR.length;i++)b[CTR[i].k]=S[CTR[i].k]||0;
+ S.ct={d:k,b:b,r:ctPick(k),c:[0,0,0]};
+ save();
+}
+function ctProg(C){return Math.max(0,(S[C.k]||0)-(S.ct.b[C.k]||0));}
+function claimCt(i){
+ ctDay();
+ if(!S.ct||!S.ct.r)return;
+ var C=ctById(S.ct.r[i]);
+ if(!C)return toast('Contrat inconnu');
+ if(S.ct.c[i])return toast('Contrat déjà validé');
+ if(ctProg(C)<C.t)return toast('Contrat pas encore terminé');
+ S.ct.c[i]=1;
+ if(C.rw==='dust')S.dust+=C.ra;
+ else if(C.rw==='shard')S.shards+=C.ra;
+ else S.q+=C.ra;
+ toast('🎯 Contrat validé : '+C.n+' · +'+C.rt,1);
+ vib([30,30,60]);
+ render();save();
+}
 
 /* ===== ARBRE DE COMPÉTENCES : six noyaux autonomes =====
    Chaque « noyau » est un petit arbre technologique indépendant, posé
@@ -721,6 +812,14 @@ function sanitize(d){
   s.mgn=Math.floor(num(d.mgn,0,0,1e9));
   s.mgBest=Math.floor(num(d.mgBest,0,0,1e300));
   s.tokens=Math.floor(num(d.tokens,0,0,1e8));
+  s.q=num(d.q,0,0,1e12);
+  s.ql=cleanLevels(d.ql,QUANTA);
+  s.rl=cleanLevels(d.rl,RELICS);
+  s.pend=Array.isArray(d.pend)?d.pend.filter(function(id){return !!relicById(id);}):[];
+  s.cdx=Math.floor(num(d.cdx,s.maxStage,0,STAGES.length-1));
+  s.tapN=Math.floor(num(d.tapN,0,0,1e12));
+  s.bossK=Math.floor(num(d.bossK,0,0,1e9));
+  s.ct=(d.ct&&typeof d.ct==='object'&&d.ct.r&&d.ct.r.length===3)?d.ct:null;
   s.ach=(d.ach&&typeof d.ach==='object')?d.ach:{};
   s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1},(d.opt&&typeof d.opt==='object')?d.opt:{});
   s.opt.ntf=Math.round(num(s.opt.ntf,2,0,2));
@@ -799,7 +898,7 @@ function cleanAch(){
 }
 cleanAch();
 function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
-function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'));}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'));}
 
 /* ----- Combo : plafonné, et il retombe quand on arrête ----- */
 var combo=0,comboT=0;
@@ -862,7 +961,7 @@ function neutMulNow(){return neutT>0?NEUT_MUL:1;}
 /* Frappe « plate » : entièrement multipliée (combo, critiques, événements). */
 function tapFlat(){
   var flat=(1+lv('tap'))*comboMul()+autoBase()*BAL.kinMul*lv('kin');
-  return flat*(1+BAL.dTapMul*dl('dTap'))*(1+0.30*pl('pTap'))*(1+BAL.coreMul*lv('core'))*(1+0.04*lv('lens'))*(1+0.04*lv('plasma'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modTap()*(1+pkSum('mTap')+pkSum('mBig')+pkSum('gTap')+pkSum('tapAll'))*heatMul();
+  return flat*(1+BAL.dTapMul*dl('dTap'))*(1+0.30*pl('pTap'))*(1+BAL.coreMul*lv('core'))*(1+0.04*lv('lens'))*(1+0.04*lv('plasma'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modTap()*(1+pkSum('mTap')+pkSum('mBig')+pkSum('gTap')+pkSum('tapAll'))*(1+0.06*qt('qTap'))*(1+0.10*rlN('rTap'))*heatMul();
 }
 /* Part « % de masse » : freinée par le palier et jamais multipliée par les
    critiques. C'est elle qui fixe la durée réelle d'un palier. */
@@ -875,6 +974,10 @@ function tapPctGain(){
   return Math.min(raw,S.mass*BAL.tapPctCap)*heatMul();
 }
 function tapVal(){return tapFlat()+tapPctGain();}
+/* Récompense d'épreuve : la frappe réelle, mais jamais moins d'une part de la
+   masse actuelle. Sans ce plancher, un mini-jeu ne rapporte plus rien dès que
+   la masse dépasse la production passive. */
+function mgBase(){return Math.max(tapFlat()*harmMul(),S.mass*BAL.mgMassPct);}
 function critCh(){return Math.min(0.75,0.015*lv('crit')+0.01*lv('focus')+0.03*pl('pCrit')+0.02*dl('dCrit')+modCrit()+pkSum('gCrit'));}
 /* Un seul jet de critique pour TOUS les dégâts : clic, étoile, météorite. */
 function dmgHit(base){var c=Math.random()<critCh();return {v:base*(c?critMul():1),c:c};}
@@ -883,7 +986,7 @@ function critMul(){return 3+0.35*lv('critD')+0.35*lv('quasar');}
    ils restent utiles sans redevenir le moteur exponentiel du jeu. */
 function critPctMul(){return 1+Math.min(0.8,critCh()*(critMul()-1)*0.18);}
 function autoVal(){
-  return autoBase()*(1+BAL.dAutoMul*dl('dAuto'))*(1+0.15*dl('dAuto2'))*(1+0.25*pl('pFlow'))*(1+BAL.steelMul*lv('spiral'))*(1+0.05*lv('forge'))*(1+0.05*lv('reactor'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modAuto()*(1+pkSum('mAuto')+pkSum('mBig')+pkSum('gAuto'));
+  return autoBase()*(1+BAL.dAutoMul*dl('dAuto'))*(1+0.15*dl('dAuto2'))*(1+0.25*pl('pFlow'))*(1+BAL.steelMul*lv('spiral'))*(1+0.05*lv('forge'))*(1+0.05*lv('reactor'))*(1+0.004*lv('web')*S.maxStage)*(1+0.02*lv('rift'))*(1+0.10*rlN('rAuto'))*gMul()*boostMul()*neutMulNow()*eclMul()*qoMul()*modAuto()*(1+pkSum('mAuto')+pkSum('mBig')+pkSum('gAuto'));
 }
 function goldVal(){return (Math.max(10,S.mass*0.01)+autoVal()*20)*(1+dl('dGold'))*(1+pkSum('oGold'))*objMul();}
 /* Objets errants : un seul multiplicateur pour tous les types de spawn. */
@@ -894,7 +997,11 @@ function starDelaySec(){return Math.max(22,BAL.starDelay*(1-0.10*dl('dStar')));}
 function lossRate(){
   if(S.record<=1)return 0;
   var p=Math.min(BAL.lossK*Math.pow(S.record,BAL.lossExp),BAL.lossCap);
-  return S.record*p*shieldMul()*(1-0.02*lv('anchor'))*(1-0.06*pl('pLoss'))*modLoss()*(1-Math.min(0.85,pkSum('pLoss')+pkSum('gLoss')));
+  /* plancher : toutes les réductions cumulées ne peuvent pas annuler la perte */
+  var cut=Math.max(0.10,(1-0.02*lv('anchor'))*(1-0.06*pl('pLoss'))*modLoss()*(1-Math.min(0.85,pkSum('pLoss')+pkSum('gLoss')))*(1-0.03*qt('qShield'))*(1-0.04*rlN('rLoss')));
+  /* la perte porte sur la masse ACTUELLE, pas sur le record : sinon un joueur
+     inactif perd tout en quelques secondes, linéairement, même à 1 % du record */
+  return Math.min(S.mass,S.record)*p*shieldMul()*cut;
 }
 /* ===== Quota de poussière =====
    Avant, la poussière tombait dès le premier palier : on pouvait boucler
@@ -906,8 +1013,9 @@ function dustGain(){
   var q=quotaNow();
   if(!(S.record>=q))return 0;
   var over=Math.max(1,S.record/q);
-  var base=Math.pow(over,BAL.dustExp);
-  var g=base*(1+0.20*dl('dGain'))*(1+0.15*pl('pDust'))*(1+pkSum('dGain')+pkSum('gDust'));
+  /* base 2 : la première poussière paie vite le premier achat (coût 6) */
+  var base=2*Math.pow(over,BAL.dustExp);
+  var g=base*(1+0.20*dl('dGain'))*(1+0.15*pl('pDust'))*(1+0.12*qt('qDust'))*(1+0.08*rlN('rDust'))*(1+pkSum('dGain')+pkSum('gDust'));
   /* plafond dur : la poussière reste une monnaie lente, pas un jackpot */
   return Math.max(1,Math.min(BAL.dustCap,Math.floor(g)));
 }
@@ -2152,7 +2260,7 @@ function drawRocks(r){
 }
 
 /* ----- Étoile à neutrons (pulsar) : mini-boss à taper ----- */
-var starEnt=null,starTimer=BAL.starDelay;
+var starEnt=null,starTimer=BAL.starDelay,bossEnt=null;
 function spawnStar(){
  var hp=Math.max(30,(autoVal()+tapVal()*3)*BAL.maxHpSec);
  starEnt={hp:hp,max:hp,a:Math.random()*6.283,d:Math.min(W,H_)*0.33,t:0,r:Math.max(13,Math.min(W,H_)*0.058),h:200+Math.random()*30,x:W/2,y:H_/2,hit:0,spin:Math.random()*6.283};
@@ -2244,6 +2352,67 @@ function hitStar(){
   return true;
  }
  return true;
+}
+
+/* ----- Boss de palier : un trou noir à abattre en 30 s ----- */
+function spawnBoss(si){
+ var m=Math.min(W,H_),hp=Math.max(200,tapVal()*42);
+ bossEnt={hp:hp,max:hp,x:W/2,y:H_/2,r:Math.max(20,m*0.085),t:0,spin:Math.random()*6.283,hit:0,st:si};
+ toast('🕳️ Trou noir de palier : abats-le en '+BAL.bossLife+' s !',1);
+ vib([40,40,90]);
+}
+function drawBoss(){
+ var b=bossEnt;if(!b)return;
+ var R=b.r,x=b.x,y=b.y,i;
+ ctx.save();
+ var g=ctx.createRadialGradient(x,y,R*0.6,x,y,R*3);
+ g.addColorStop(0,'rgba(255,90,150,0.30)');g.addColorStop(1,'rgba(120,30,90,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R*3,0,6.283);ctx.fill();
+ ctx.save();ctx.translate(x,y);ctx.rotate(-0.35+b.spin*0.20);
+ for(i=0;i<2;i++){
+  ctx.beginPath();ctx.ellipse(0,0,R*(1.5+i*0.55),R*(1.5+i*0.55)*0.30,0,0,6.283);
+  ctx.lineWidth=Math.max(2,R*(0.20-i*0.05));
+  ctx.strokeStyle='rgba(255,'+(130+i*40)+',190,'+(0.9-i*0.3)+')';ctx.stroke();
+ }
+ ctx.restore();
+ ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
+ ctx.lineWidth=Math.max(2,R*0.09);ctx.strokeStyle='rgba(255,220,240,0.95)';
+ ctx.shadowColor='#ff6aa0';ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+ ctx.restore();
+ /* barre sous le boss : elle ne recouvre plus le nom du palier */
+ var bw=R*4,bh=7,bx=x-bw/2,by=y+R*1.75;
+ ctx.fillStyle='#000';ctx.fillRect(bx-2,by-2,bw+4,bh+4);
+ ctx.fillStyle='#3a1030';ctx.fillRect(bx,by,bw,bh);
+ ctx.fillStyle='#ff6aa0';ctx.fillRect(bx,by,bw*Math.max(0,b.hp/b.max),bh);
+ ctx.fillStyle='#fff';ctx.font='bold 9px Trebuchet MS';ctx.textAlign='center';
+ ctx.fillText(Math.max(0,Math.ceil(BAL.bossLife-b.t))+' s · '+fmt(Math.max(0,b.hp)),x,by+bh+11);
+ ctx.textAlign='start';
+}
+function hitBoss(){
+ var b=bossEnt;if(!b)return;
+ var hr=dmgHit(tapVal()),dmg=hr.v;
+ b.hp-=dmg;b.hit=1;
+ burst(hr.c?8:4,'#ff9ad0');
+ floatTxt('-'+fmt(dmg),hr.c,b.x,b.y);
+ if(b.hp<=0){
+  var sg=1+Math.floor(b.st/5),rew=Math.max(1,tapVal()*50);
+  S.shards+=sg;S.q+=1;S.bossK=(S.bossK||0)+1;gain(rew);
+  burst(40,'#ffd0ff');spawnAbsorb(b.x,b.y,80,300);
+  if(S.opt.fx)warp=Math.max(warp,0.6);
+  toast('🕳️ Trou noir de palier abattu ! +'+fmt(rew)+' masse · +'+sg+' ✴️ · +1 ◈',1);
+  vib([60,40,90,40,140]);
+  bossEnt=null;
+  render();save();
+ }
+}
+function takeRelic(id){
+ var i=(S.pend||[]).indexOf(id);if(i<0)return;
+ /* une seule relique par effondrement : les autres propositions disparaissent */
+ S.pend=[];
+ S.rl[id]=(S.rl[id]||0)+1;
+ vib([30,30,60]);
+ toast('✦ Relique : '+relicById(id).n+' niv. '+S.rl[id],1);
+ render();save();
 }
 
 function burst(n,c){if(!S.opt.fx)n=Math.ceil(n/4);n=Math.max(1,Math.round(n*pq().b));for(var i=0;i<n;i++){var a=Math.random()*6.283,v=1+Math.random()*4;parts.push({x:W/2,y:H_/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,s:2+Math.random()*3,c:c});}}
@@ -2446,6 +2615,7 @@ function frame(t){
   drawSuction();
   drawBody(t);
   drawStarEnt(t);
+  drawBoss();
   drawGalAnim(dtF);
   drawAbsorb(dtF);
   drawStageTrans(dtF);
@@ -2595,6 +2765,8 @@ function mgStart(){
     on repart de 1 comme dans une partie neuve (le trou noir grossit et évolue
     normalement), puis à la fin la masse revient et le surplus est offert. */
  if(G.id==='storm'){
+  /* aucun boss pendant l'épreuve : il prendrait les taps du mini-jeu */
+  bossEnt=null;
   MG.saveMass=S.mass;MG.saveRecord=S.record;
   /* record remis à 1 aussi : le rayonnement est calculé sur lui, sinon
      l'ancien record ferait évaporer instantanément le trou noir neuf */
@@ -2629,7 +2801,7 @@ function mgAmtHit(x,y){
    MG.ents.splice(i,1);
    MG.chain+=s.big?2:1;
    if(MG.chain>MG.best)MG.best=MG.chain;
-   var v=tapFlat()*harmMul()*(s.big?6:2.2)*(1+0.16*Math.min(12,MG.chain));
+   var v=mgBase()*(s.big?6:2.2)*(1+0.16*Math.min(12,MG.chain));
    MG.total+=v;MG.taps++;
    floatTxt('+'+fmt(v),s.big,x,y);
    burstAt(s.big?22:9,s.big?'#ffd84a':'#8fe8ff',x,y);
@@ -2662,7 +2834,7 @@ function mgSurgeRelease(){
  var c=MG.chg;MG.chg=0;
  if(Math.abs(c-MG.band)<=MG.bw){
   MG.chain++;if(MG.chain>MG.best)MG.best=MG.chain;
-  var v=tapFlat()*harmMul()*4.5*(1+0.45*Math.min(8,MG.chain));
+  var v=mgBase()*4.5*(1+0.45*Math.min(8,MG.chain));
   MG.total+=v;MG.taps++;
   MG.band=0.44+Math.random()*0.46;
   MG.bw=Math.max(0.055,0.135-0.010*MG.chain);
@@ -2670,7 +2842,7 @@ function mgSurgeRelease(){
   if(S.opt.fx)burst(20,'#ffe14a');
   vib([15,20,15]);pulse=1;
  }else{
-  MG.total+=tapFlat()*harmMul()*1.1;MG.chain=0;
+  MG.total+=mgBase()*1.1;MG.chain=0;
   MG.band=0.44+Math.random()*0.46;
   MG.bw=Math.max(0.06,0.135-0.010*MG.best);
   vib(8);
@@ -2726,6 +2898,14 @@ function drawMgEnts(){
 function mgEnd(){
  var G=MGLIST[MG.g],mult=mgMult();if(!G)return;
  var storm=MG.run==='storm',rew=MG.total>0?Math.max(1,Math.round(MG.total*mult)):0;
+ if(storm&&MG.taps>0){
+  /* l'épreuve repart de 1 : on paie une part de la masse mise de côté, selon
+     les paliers gravis pendant l'essai. Un joueur avancé gagne donc quelque
+     chose, sans dépasser BAL.mgStormPay fois sa masse. */
+  var gr=Math.max(0,stageOf(S.mass)),gs=Math.max(1,stageOf(MG.saveMass));
+  var pay=Math.round(MG.saveMass*BAL.mgStormPay*Math.min(1,(gr+1)/(gs+1)));
+  if(pay>rew)rew=pay;
+ }
  mgClearTimers();
  MG.ph=0;MG.run='';
  MG.wait=BAL.mgGapMin+Math.random()*(BAL.mgGapMax-BAL.mgGapMin);
@@ -2810,6 +2990,11 @@ function tap(e){
    spawnAbsorb(W/2+Math.cos(qa)*qr,H_/2+Math.sin(qa)*qr*0.8,3,285);
   }
  }
+ /* 0. boss de palier prioritaire */
+ if(bossEnt){
+  var bbx=bossEnt.x-x,bby=bossEnt.y-y;
+  if(bbx*bbx+bby*bby<Math.pow(bossEnt.r*1.6,2)){hitBoss();return;}
+ }
  /* 1. étoile à neutrons prioritaire */
  if(starEnt){
   var sx=starEnt.x-x,sy=starEnt.y-y;
@@ -2839,6 +3024,8 @@ function tap(e){
  lastTapAt=tn;
  if(harm>S.bestHarm)S.bestHarm=harm;
  combo=Math.min(BAL.comboCap,combo+1);comboT=1.4;
+ if(S.tapN===undefined)S.tapN=0;
+ S.tapN++;
  if(combo>S.bestCombo)S.bestCombo=combo;
  /* le critique ne s'applique qu'à la frappe plate : la part % de masse
     garde un rythme de progression maîtrisé */
@@ -2883,7 +3070,7 @@ function card(u,l,cur,budget){
  var free=S.gift&&cur==='mass'&&!maxed;
  var can=!maxed&&(free||(q.n>0&&budget>=q.cost));
  var label=maxed?'MAX':(free?'GRATUIT':(q.n>1?fmt(q.cost)+' ×'+q.n:fmt(q.cost)));
- var suf=cur==='dust'?' ✨':((cur==='shard'||cur==='mod')?' ✴️':'');
+ var suf=cur==='dust'?' ✨':((cur==='shard'||cur==='mod')?' ✴️':(cur==='q'?' ◈':''));
  return '<div class="card'+(maxed?' maxed':'')+(free?' gift':'')+'"><div class="ic">'+u.ic+'</div>'+
   '<div class="tx"><b>'+u.n+' <i>'+(u.max?('niv. '+l+'/'+u.max):('niv. '+l))+'</i></b><span>'+u.d()+'</span></div>'+
   '<div class="btn '+(cur==='mass'?'':'star ')+(can?'':'off')+'" data-id="'+u.id+'" data-cur="'+cur+'"'+(maxed?' data-maxed="1"':'')+'>'+label+(maxed||free?'':suf)+'</div></div>';
@@ -2922,6 +3109,21 @@ function render(){
   h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
  }else if(tab==='ach'){
   h+='<div class="card"><div class="tx"><b>Succès : '+achCount()+' / '+ACH.length+'</b><span>+2% de production par succès · +4% par palier atteint · bonus total x'+gMul().toFixed(2)+'</span></div></div>';
+  ctDay();
+  h+='<div class="card"><div class="tx"><b>Contrats du jour <i>'+S.ct.d+'</i></b><span>Trois objectifs, remis à zéro chaque jour. PRENDRE encaisse la récompense.</span></div></div>';
+  for(i=0;i<S.ct.r.length;i++){
+   var CC=ctById(S.ct.r[i]);if(!CC)continue;
+   var pv=Math.min(CC.t,ctProg(CC)),okc=pv>=CC.t,cl=!!S.ct.c[i];
+   h+='<div class="card'+(cl?' maxed':'')+'"><div class="ic">'+(cl?'✓':CC.ic)+'</div><div class="tx"><b>'+CC.n+' <i>'+(cl?'FAIT':pv+' / '+CC.t)+'</i></b><span>Récompense : '+CC.rt+'</span></div>'+
+    (okc&&!cl?'<div class="btn star" data-claim="'+i+'">PRENDRE</div>':(cl?'<div class="chip">✓</div>':''))+'</div>';
+  }
+  h+='<div class="card"><div class="tx"><b>Codex : '+S.cdx+' / '+(STAGES.length-1)+' paliers</b><span>+0,5% sur tous les gains par palier découvert. Permanents : un effondrement cosmique ne les efface pas.</span></div></div>';
+  var cxh='';
+  for(i=0;i<STAGES.length;i++){
+   var okx=i<=S.cdx;
+   cxh+='<div style="opacity:'+(okx?'1':'.40')+'">'+(okx?'◆':'◇')+' '+STAGES[i].n+' <b style="color:#9fe8c0">'+fmt(STAGES[i].m)+'</b></div>';
+  }
+  h+='<div class="card"><div class="tx"><span>'+cxh+'</span></div></div>';
   h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'</span></div></div>';
   ACH.forEach(function(a){var ok=!!S.ach[a.id];h+='<div class="card'+(ok?'':' lock')+'"><div class="ic"><div class="nstar'+(ok?'':' dim')+'"></div></div><div class="tx"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="chip'+(ok?'':' off')+'">'+(ok?'✓':'')+'</div></div>';});
  }
@@ -2945,6 +3147,13 @@ function render(){
   h+='<div class="card"><div class="ic">🗑️</div><div class="tx"><b>Réinitialiser la progression</b><span class="warn">Efface masse, poussière, améliorations, succès, records et options. Action définitive.</span></div><div class="btn red" id="setReset">RESET</div></div>';
  }
  else{
+  if(S.pend&&S.pend.length){
+   h+='<div class="card"><div class="ic">✦</div><div class="tx"><b>Relique en attente</b><span>Ton effondrement cosmique te laisse un choix. Prends une relique : elle est permanente, comme les éclats.</span></div></div>';
+   S.pend.forEach(function(id){
+    var R=relicById(id);if(!R)return;
+    h+='<div class="card"><div class="ic">'+R.ic+'</div><div class="tx"><b>'+R.n+' <i>niv. '+(rlN(id)+1)+'</i></b><span>'+R.d+'</span></div><div class="btn star" data-relic="'+id+'">PRENDRE</div></div>';
+   });
+  }
   var dg=dustGain(),qn=quotaNow(),qpc=Math.floor(Math.min(1,S.record/qn)*100);
   h+='<div class="card"><div class="ic">💥</div><div class="tx"><b>Implosion (prestige)</b><span>'+
    (dg>0?('Masse record : '+fmt(S.record)+'. Tu gagnerais '+fmt(dg)+' poussière d\'étoiles. Masse, améliorations et rayonnement repartent à zéro ; la poussière et ses améliorations restent.')
@@ -2958,6 +3167,8 @@ function render(){
         :('Quota : '+fmt(cq)+' de masse record (tu es à '+cpp+'%). Éclats, modules, jetons et arbre sont conservés ; la poussière sera perdue.'))+'</span></div>'+
    (cgn>0?'<div class="btn red" id="cosmic">'+(cosmArm?'SÛR ?':'EFFONDRER')+'</div>':'<div class="btn off" data-blocked="cosm">BLOQUÉ</div>')+'</div>';
   h+='<div class="hint">✦ '+S.tokens+' jeton(s) disponible(s) · '+S.cosm+' effondrement(s) cosmique(s) · ouvre l\'onglet Arbre pour les dépenser</div>';
+  h+='<div class="card"><div class="ic">◈</div><div class="tx"><b>'+fmt(Math.floor(S.q))+' quanta de Hawking</b><span>Le rayonnement qui te ronge devient une ressource : chaque seconde, une part de la masse perdue donne des quanta. Permanents, jamais perdus.</span></div></div>';
+  QUANTA.forEach(function(u){h+=card(u,qt(u.id),'q',S.q);});
      h+='<div class="card"><div class="ic">✴️</div><div class="tx"><b>Éclats de singularité : '+fmt(S.shards)+'</b><span>+'+shardGain()+' par effondrement cosmique, selon ton palier maximum et le nombre d\'effondrements déjà faits. Permanents : jamais perdus, ni par une implosion ni par un effondrement.</span></div></div>';
   h+=bulkBar();
   PUP.forEach(function(u){h+=card(u,pl(u.id),'shard',S.shards);});
@@ -2969,10 +3180,10 @@ function render(){
  pn.scrollTop=sc;
 }
 function buy(cur,id,nb){
- var list=cur==='dust'?DUST:(cur==='shard'?PUP:(cur==='mod'?MODS:UPS)),u=null,i;
+ var list=cur==='dust'?DUST:(cur==='shard'?PUP:(cur==='mod'?MODS:(cur==='q'?QUANTA:UPS))),u=null,i;
  for(i=0;i<list.length;i++)if(list[i].id===id)u=list[i];
  if(!u)return 0;
- var l=cur==='dust'?dl(id):(cur==='shard'?pl(id):(cur==='mod'?ml(id):lv(id)));
+ var l=cur==='dust'?dl(id):(cur==='shard'?pl(id):(cur==='mod'?ml(id):(cur==='q'?qt(id):lv(id))));
  if(u.max&&l>=u.max)return 0;
  /* cadeau stellaire : 1 niveau de masse offert, sans coût */
  if(S.gift&&cur==='mass'){
@@ -2980,10 +3191,11 @@ function buy(cur,id,nb){
   vib([20,30,20]);toast('🎁 '+u.n+' niv. '+(l+1)+' offert !',1);
   render();save();return 1;
  }
- var budget=cur==='dust'?S.dust:((cur==='shard'||cur==='mod')?S.shards:S.mass);
+ var budget=cur==='dust'?S.dust:((cur==='shard'||cur==='mod')?S.shards:(cur==='q'?S.q:S.mass));
  var q=(nb==='max')?maxAfford(u,l,budget):bulkCost(u,l,nb||S.bulk||1);
  if(!q.n||q.cost>budget)return 0;
  if(cur==='dust'){S.dust-=q.cost;S.dups[id]=l+q.n;}
+ else if(cur==='q'){S.q-=q.cost;S.ql[id]=l+q.n;}
  else if(cur==='shard'){S.shards-=q.cost;S.pups[id]=l+q.n;}
  else if(cur==='mod'){S.shards-=q.cost;S.mods[id]=l+q.n;}
  else{S.mass-=q.cost;S.ups[id]=l+q.n;if(MG.ph===2&&MG.run==='storm')MG.total=Math.max(0,MG.total-q.cost);}
@@ -3036,7 +3248,7 @@ function implode(forced){
  boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
  S.dust+=g;S.imp++;
  S.mass=cosmStart();S.record=S.mass;S.ups={};
- rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;
+ rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;bossEnt=null;
  absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
  trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
  eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
@@ -3063,7 +3275,9 @@ function cosmicCollapse(){
  /* l'effondrement emporte la poussière et ses améliorations : seuls les
     éclats, les modules, les jetons et l'arbre survivent */
  S.dust=0;S.dups={};
- rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;
+ /* choix de relique : trois propositions, une seule prise */
+ S.pend=relicPick(3);
+ rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;bossEnt=null;
  absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
  trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
  eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
@@ -3077,7 +3291,7 @@ function cosmicCollapse(){
 }
 /* ----- Actions des réglages ----- */
 function syncRuntime(){
- boom=null;starEnt=null;parts=[];rocks=[];boostT=0;combo=0;comboT=0;
+ boom=null;starEnt=null;bossEnt=null;parts=[];rocks=[];boostT=0;combo=0;comboT=0;
  heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
  S.mass=Math.max(1,S.mass||1);S.record=Math.max(S.mass,S.record||1);
  S.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0},S.opt||{});
@@ -3115,7 +3329,7 @@ function hardReset(){
  }catch(e){}
  mgAbort();
  S=fresh();
- boom=null;starEnt=null;parts=[];rocks=[];suctionP=[];
+ boom=null;starEnt=null;bossEnt=null;parts=[];rocks=[];suctionP=[];
  absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
  trSt=null;jetVis=0;laserVis=0;spinBoost=0;mergeFx=null;
  eclT=0;eclWait=BAL.eclipseDelay;harm=0;lastTapAt=0;bhBirth=null;
@@ -3249,6 +3463,8 @@ document.addEventListener('click',function(e){
  if(b.id==='setSave'){save();toast('Partie sauvegardée',1);return;}
  if(b.id==='setFull'){toggleFull();return;}
  if(b.getAttribute('data-skill')){useSkill(b.getAttribute('data-skill'));return;}
+ if(b.getAttribute('data-relic')){takeRelic(b.getAttribute('data-relic'));return;}
+ if(b.getAttribute('data-claim')){claimCt(parseInt(b.getAttribute('data-claim'),10));return;}
  if(b.getAttribute('data-bulk')){S.bulk=parseInt(b.getAttribute('data-bulk'),10)||1;save();render();return;}
  if(b.getAttribute('data-id'))buy(b.getAttribute('data-cur')||'mass',b.getAttribute('data-id'));
 });
@@ -3537,9 +3753,22 @@ function tick(now){
    bodyEnt.y=H_/2+Math.sin(bodyEnt.a)*bodyEnt.r*0.74;
    if(bodyEnt.u>=1)absorbBody(false);
   }
+  /* boss de palier : il tourne sur place, puis s'échappe */
+  if(bossEnt){
+   bossEnt.t+=dt;bossEnt.spin+=dt*0.9;
+   /* la scène change de taille quand le panneau se replie : le boss reste au centre */
+   bossEnt.x=W/2;bossEnt.y=H_/2;bossEnt.r=Math.max(20,Math.min(W,H_)*0.085);
+   if(bossEnt.t>=BAL.bossLife){
+    bossEnt=null;
+    toast('🕳️ Le trou noir de palier s\'est échappé',1);
+   }
+  }
  }
 
- S.mass-=lossRate()*dt;
+ /* rayonnement : une part de la masse perdue devient des quanta ◈ */
+ var lrNow=lossRate();
+ S.mass-=lrNow*dt;
+ if(lrNow>0&&S.record>1)S.q+=(lrNow*dt/Math.max(1,S.record))*BAL.qRate*(1+0.20*rlN('rQuanta'));
  if(!isFinite(S.mass))S.mass=1;
  if(S.mass<=0){S.mass=0;if(!boom)implode(true);}
  /* filet de sécurité : une explosion bloquée ne gèle jamais la partie */
@@ -3547,6 +3776,7 @@ function tick(now){
 
  var si=stageOf(S.mass);
  if(si>S.maxStage)S.maxStage=si;
+ if(si>S.cdx)S.cdx=si;
  if(si!==lastSt){
   startStageTrans(si>lastSt?1:-1,lastSt,si);
   var snEl=$('stageName');
@@ -3554,6 +3784,7 @@ function tick(now){
   if(si>lastSt){
    if(S.opt.fx)warp=Math.max(warp,0.5);
    vib([60,40,60]);
+   if(si>=BAL.bossMinStage&&!bossEnt&&MG.ph!==2)spawnBoss(si);
    render();
   }else{
    /* régression : le disque est aspiré au lieu de disparaître d'un coup */
@@ -3592,7 +3823,7 @@ function tick(now){
  if(tdp){if(S.tokens>0){tdp.style.display='inline-block';tdp.textContent=S.tokens;}else tdp.style.display='none';}
  $('stageName').innerHTML=STAGES[si].n+(combo>=5?'  🔥x'+combo:'')+(nx?'<br><small style="font-size:11px;font-weight:700">'+pct+'% vers '+nx.n+'</small>':'');
  $('zoomInfo').textContent='Zoom x'+zoom.toPrecision(2);
- $('drain').textContent='Record : '+fmt(S.record);
+ $('drain').textContent='Record : '+fmt(S.record)+' · ◈ '+fmt(Math.floor(S.q));
  $('barfill').style.width=(nx?pct:100)+'%';
  $('barfill').style.background='linear-gradient(90deg,'+H(dc[0],dc[1],dc[2]-12,1)+','+H(dc[0],dc[1],dc[2]+8,1)+')';
  var hb=$('heatbar'),hf=$('heatfill'),ht=$('heatTxt'),hbt=$('heatBtn');
@@ -3636,6 +3867,7 @@ function tick(now){
  acc+=dt;
  if(acc>0.5){
   acc=0;
+  ctDay();
   for(var i=0;i<ACH.length;i++){var A=ACH[i];if(!S.ach[A.id]&&A.f()){S.ach[A.id]=1;toast('🏆 Succès : '+A.n+' (+2%)',1);vib([40,40,40]);}}
   if(tab!=='set'&&!holdT)render();
  }
@@ -3651,7 +3883,10 @@ document.addEventListener('visibilitychange',function(){
 if(S.t){
  var away=Math.min((Date.now()-S.t)/1000,7200);
  if(away>60){
-  var net=(autoVal()-lossRate())*away*0.5*(1+pkSum('gOffline'));
+  /* avant : (autoVal - lossRate) devenait négatif dès un gros record, donc
+     l'absence ne rapportait plus rien et les nœuds « hors ligne » étaient morts */
+  var prod=autoVal()*0.5,lr=Math.min(lossRate(),autoVal()*0.25);
+  var net=Math.max(0,(prod-lr)*away*(1+pkSum('gOffline')));
   if(net>0){gain(net);setTimeout(function(){toast('Pendant ton absence : +'+fmt(net)+' de masse',1);},700);}
  }
 }
