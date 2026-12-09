@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.4.1',sha:'20310f7e050e806a99bc04cb3a1b46d0a37cc5ac96538c2d34af21284d534794',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.5.0',sha:'c9cfda22f8d2694e3039d3fd50d79bacb8b8fcaf99523849f76ae440e7cde239',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -345,10 +345,10 @@ var STAGES=[
 var BAL={
  /* Seule source exponentielle rescapée : la Résonance, très plafonnée.
     Tout le reste est borné (multiplicateurs, niveaux, caps). */
- tapPct:0.0020,     /* % de masse par clic et par niveau de Résonance (max 6) */
+ tapPct:0.0026,     /* % de masse par clic et par niveau de Résonance (max 8) */
  /* La part « % de masse » est freinée à haut palier : sans cela, chaque tap
     vaut une fraction constante de la masse et les paliers défilent à l'infini. */
- tapDampRef:1e6, tapDampExp:0.02, tapDampMin:0.12, tapPctCap:0.04,
+ tapDampRef:1e6, tapDampExp:0.02, tapDampMin:0.12, tapPctCap:0.05,
  compMul:0.12,      /* +12% de production passive par niveau de Compression */
  kinMul:0.06,       /* chaque clic vaut +6% de la production passive par niveau */
  dTapMul:0.12,      /* +12% de frappe par niveau de Poussière active */
@@ -357,9 +357,10 @@ var BAL={
  comboCap:50,       /* combo plafonné : plus de multiplicateur infini */
  stageBonus:0.05,   /* +5% de production par palier atteint */
  /* Rayonnement de Hawking : la perte monte avec la masse record et plafonne
-    à 5 %/s. Le plafond était de 12 %/s : dès 1,7e9 de record il écrasait la
-    frappe (4 % de masse par tap au maximum) et la partie n'avançait plus. */
- lossK:0.0035, lossExp:0.16, lossCap:0.05,
+    à 2,2 %/s. À 5 %/s, la perte dépassait la frappe maximale (4 % de masse
+    par tap) : au-delà de 1e21 de record, la masse baissait sans arrêt et les
+    paliers reculaient. 2,2 %/s reste tendu, mais taper suffit à progresser. */
+ lossK:0.0028, lossExp:0.16, lossCap:0.022,
  boostMul:2, boostTime:18,
  starDelay:55, starLife:20,
  maxHpSec:18,       /* PV de l'étoile à neutrons ≈ secondes de production */
@@ -395,6 +396,11 @@ var BAL={
  qoCost:3, qoCharge:10, qoOverload:5, qoRecover:2.5,
  qoTapGoal:70, qoMinMul:4, qoMaxMul:16, qoSpin:30,
  qeCost:1, qeDur:15, giftCost:2,
+ /* Dilatation temporelle : la seule façon de freiner le rayonnement.
+    dtLoss est le facteur appliqué à la perte (0,7 = -30 %). */
+ dtCost:2, dtDur:22, dtLoss:0.7, dtGain:1.35,
+ /* Sonde gravitationnelle : attire tout de suite un corps errant. */
+ sondeCost:1,
  /* --- Modules permanents achetés en éclats (onglet Prestige) --- */
  modAuto:0.04, modTap:0.04, modObj:0.05, modCrit:0.015,
  modStage:0.003, modLoss:0.03, modSkill:0.10, modQo:0.10, modEcho:0.02,
@@ -420,7 +426,7 @@ var BAL={
 };
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,
- q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,
+ q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -921,6 +927,8 @@ function sanitize(d){
   s.mgBest=Math.floor(num(d.mgBest,0,0,1e300));
   s.tokens=Math.floor(num(d.tokens,0,0,1e8));
   s.q=num(d.q,0,0,1e12);
+  /* dilatation temporelle : une date d'expiration lointaine est ramenée */
+  s.dt=num(d.dt,0,0,Date.now()+86400000);
   s.ql=cleanLevels(d.ql,QUANTA);
   s.rl=cleanLevels(d.rl,RELICS);
   s.pend=Array.isArray(d.pend)?d.pend.filter(function(id){return !!relicById(id);}):[];
@@ -1020,7 +1028,7 @@ function cleanAch(){
 }
 cleanAch();
 function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
-function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'));}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul();}
 
 /* ----- Combo : plafonné, et il retombe quand on arrête ----- */
 var combo=0,comboT=0;
@@ -1074,6 +1082,11 @@ function qoSpinNow(){
 }
 function qeLeft(){return S.qe?Math.max(0,S.qe-Date.now()):0;}
 function shieldMul(){return Math.max(0.1,1-0.03*lv('shield'));}
+/* Dilatation temporelle : elle ralentit le rayonnement et accélère les gains. */
+function dtLeft(){return Math.max(0,(S.dt||0)-Date.now());}
+function dtActive(){return dtLeft()>0;}
+function dtMul(){return dtActive()?BAL.dtGain:1;}
+function dtLossMul(){return dtActive()?BAL.dtLoss:1;}
 
 /* Le combo ne multiplie que la frappe de base : la part « % de masse »
    garde un rendement borné par les caps, sinon l'échelle explose. */
@@ -1128,7 +1141,7 @@ function lossRate(){
   var cut=Math.max(0.10,(1-0.02*lv('horizon'))*(1-0.02*lv('anchor'))*(1-0.06*pl('pLoss'))*modLoss()*(1-Math.min(0.85,pkSum('pLoss')+pkSum('gLoss')))*(1-0.03*qt('qShield'))*(1-0.04*rlN('rLoss')));
   /* la perte porte sur la masse ACTUELLE, pas sur le record : sinon un joueur
      inactif perd tout en quelques secondes, linéairement, même à 1 % du record */
-  return Math.min(S.mass,S.record)*p*shieldMul()*cut;
+  return Math.min(S.mass,S.record)*p*shieldMul()*cut*dtLossMul();
 }
 /* ===== Quota de poussière =====
    Avant, la poussière tombait dès le premier palier : on pouvait boucler
@@ -1898,6 +1911,9 @@ function drawHole(r,st,col){
    drawGalCore(cx,cy,st.gal,now);
    ctx.globalAlpha=1;
   }
+  /* sur une galaxie, l'horizon est petit : on pose l'anneau de temps plus
+     loin pour qu'il reste lisible autour du noyau */
+  drawDtRing(cx,cy,Math.max(galHoleR(st.gal)*1.7,Math.min(W,H_)*0.17));
   drawNeutAura(cx,cy,galHoleR(st.gal),now);
   return;
  }
@@ -1920,6 +1936,16 @@ function drawHole(r,st,col){
  ctx.strokeStyle=H(hue,100,88,0.95);ctx.shadowColor=H(hue,100,70,1);ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
  ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);ctx.fillStyle='#000';ctx.fill();
  ctx.lineWidth=Math.max(3,r*0.05);ctx.strokeStyle='#000';ctx.stroke();
+ /* lentille gravitationnelle : la lumière du fond se courbe au-dessus de
+    l'horizon et forme un croissant fin, la vraie signature d'un trou noir */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ var lc=ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+ lc.addColorStop(0,'rgba(255,255,255,0)');
+ lc.addColorStop(0.42,'rgba(255,248,230,0.85)');
+ lc.addColorStop(1,'rgba(255,214,160,0.15)');
+ ctx.beginPath();ctx.arc(cx,cy,r*1.03,-2.70,-0.05);
+ ctx.lineWidth=Math.max(1.2,r*0.11);ctx.strokeStyle=lc;ctx.stroke();
+ ctx.restore();
  if(showDisk)drawDiskHalf(cx,cy,r,st,col,true);
  ctx.fillStyle='rgba(255,255,255,0.1)';ctx.beginPath();ctx.ellipse(cx-r*0.35,cy-r*0.4,r*0.2,r*0.08,-0.6,0,6.283);ctx.fill();
  drawBolts(cx,cy,r,si,now);
@@ -1944,7 +1970,24 @@ function drawHole(r,st,col){
   ctx.strokeStyle='rgba(255,216,74,'+(0.5+0.3*Math.sin(performance.now()/140))+')';
   ctx.lineWidth=Math.max(2,r*0.05);ctx.stroke();
  }
+ drawDtRing(cx,cy,r);
  drawNeutAura(cx,cy,r,now);
+}
+/* ===== Dilatation temporelle : deux anneaux de temps autour de l'horizon ===== */
+function drawDtRing(cx,cy,r){
+ if(!dtActive()||!(r>0))return;
+ ctx.save();ctx.translate(cx,cy);
+ var dtr=performance.now()*0.0007;
+ ctx.rotate(dtr);ctx.setLineDash([10,9]);
+ ctx.beginPath();ctx.arc(0,0,r*1.95,0,6.283);
+ ctx.lineWidth=Math.max(1.5,r*0.035);
+ ctx.strokeStyle='rgba(160,235,255,0.65)';ctx.stroke();
+ ctx.setLineDash([]);
+ ctx.rotate(-dtr*2.2);
+ ctx.beginPath();ctx.arc(0,0,r*2.18,0,6.283);
+ ctx.lineWidth=Math.max(1,r*0.02);
+ ctx.strokeStyle='rgba(200,250,255,0.38)';ctx.stroke();
+ ctx.restore();
 }
 /* ===== Aura bleu clair laissée par un pulsar désintégré ===== */
 function drawNeutAura(cx,cy,r,t){
@@ -2148,86 +2191,144 @@ function drawStageTrans(dtF){
  ctx.restore();ctx.globalAlpha=1;
 }
 
-/* ===== Apparition du trou noir =====
-   Au lancement et après chaque implosion, la matière s'effondre en spirale,
-   un flash blanc ouvre l'horizon, puis des ondes de choc et des éclats
-   s'éloignent pendant que le rayon se stabilise. */
-function startBhBirth(){bhBirth={t0:performance.now(),dur:2800,seed:Math.random()*6.283};}
+/* ===== APPARITION DU TROU NOIR =====
+   Trois temps, lisibles et spectaculaires :
+   1. effondrement : la lumière et la matière tombent en spirale vers un point ;
+   2. ouverture : flash court, l'horizon s'ouvre et trois ondes partent ;
+   3. stabilisation : anneau de photons, arcs de lentille et étincelles.
+   birthScale() ne renvoie jamais un rayon négatif, et la durée reste sous
+   3,2 s pour ne pas bloquer la partie. */
+function startBhBirth(){bhBirth={t0:performance.now(),dur:3200,seed:Math.random()*6.283};}
 function birthScale(now){
  if(!bhBirth)return 1;
  var k=(now-bhBirth.t0)/bhBirth.dur;
  if(!isFinite(k)||k<0)k=0;   /* le timestamp rAF peut précéder performance.now() */
  if(k>=1){bhBirth=null;return 1;}
- var open=(k-0.34)/0.24;
+ /* ouverture entre 30 % et 50 % : avant, l'horizon n'existe pas encore */
+ var open=(k-0.30)/0.20;
  if(open<=0)return 0;
  if(open>1)open=1;
  var e=1-Math.pow(1-open,3);
- return e*(1+0.18*Math.sin(open*Math.PI*1.5)*(1-open));
+ return Math.min(1.12,e*(1+0.16*Math.sin(open*Math.PI*1.4)*(1-open)));
 }
 function drawBirth(now){
  if(!bhBirth)return;
  var k=(now-bhBirth.t0)/bhBirth.dur;
  if(!isFinite(k)||k<0)k=0;
  if(k>=1){bhBirth=null;return;}
- var cx=W/2,cy=H_/2,M=Math.min(W,H_),R=Math.max(W,H_),i;
- /* --- 1. effondrement : la matière tombe en spirale vers un point --- */
- if(k<0.44){
-  var kk=Math.max(0,Math.min(1,k/0.40)),e=Math.pow(kk,1.7);
+ var cx=W/2,cy=H_/2,M=Math.min(W,H_),R=Math.max(W,H_),i,j,sd;
+ /* --- 1. effondrement (0 -> 36 %) --- */
+ if(k<0.36){
+  var kk=Math.max(0,Math.min(1,k/0.34)),e=Math.pow(kk,1.6);
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(i=0;i<64;i++){
-   var sd=((i*0.6180339887+bhBirth.seed)%1);
-   var a0=sd*6.283,r0=R*(0.30+sd*0.48),turns=1.1+sd*2.4;
-   var rad=Math.max(2,r0*(1-e*0.93)),ang=a0+turns*6.283*e;
-   var x=cx+Math.cos(ang)*rad,y=cy+Math.sin(ang)*rad*0.78;
-   var prad=rad*1.08,px=cx+Math.cos(ang-0.42*(1-e))*prad,py=cy+Math.sin(ang-0.42*(1-e))*prad*0.78;
-   ctx.strokeStyle=H(i%3?286:44,100,i%3?82:90,(0.20+0.55*e).toFixed(3));
-   ctx.lineWidth=Math.max(1,1.1+2.4*e);
-   ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();
-  }
-  var cr=Math.max(3,M*0.28*(1-e*0.88));
-  var cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr*2.6);
-  cg.addColorStop(0,'rgba(255,255,255,'+(0.30+0.65*e).toFixed(3)+')');
-  cg.addColorStop(0.42,'rgba(255,236,190,'+(0.22+0.42*e).toFixed(3)+')');
-  cg.addColorStop(1,'rgba(190,120,255,0)');
-  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,cr*2.6,0,6.283);ctx.fill();
-  /* arcs de lentille gravitationnelle autour du coeur comprimé */
+  /* nappe de lumière tordue : trois bras nets qui se resserrent */
   for(i=0;i<3;i++){
-   var ar=cr*(1.5+i*0.45),aa=bhBirth.seed+i*2.1;
-   ctx.beginPath();ctx.arc(cx,cy,ar,aa,aa+2.5);
-   ctx.strokeStyle='rgba(240,228,255,'+((0.5-i*0.11)*(0.25+e)).toFixed(3)+')';
-   ctx.lineWidth=Math.max(1.5,cr*0.07);ctx.stroke();
+   var base=i*2.094+bhBirth.seed;
+   ctx.beginPath();
+   for(j=0;j<=24;j++){
+    var u=j/24,ang=base+u*2.6+e*1.4;
+    var rad=M*(0.62-0.50*e)*(1-u*0.52);
+    var px=cx+Math.cos(ang)*rad,py=cy+Math.sin(ang)*rad*0.74;
+    if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+   }
+   ctx.lineWidth=Math.max(1.4,M*0.015*(0.4+0.6*e));
+   ctx.strokeStyle=H(i===1?44:286,95,88,(0.16+0.40*e).toFixed(3));
+   ctx.shadowColor=H(i===1?44:286,100,70,1);ctx.shadowBlur=18;ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  /* grains aspirés : la spirale accélère et se resserre */
+  for(i=0;i<56;i++){
+   sd=(i*0.6180339887+bhBirth.seed)%1;
+   var a0=sd*6.283,r0=M*(0.24+sd*0.46),turns=1.2+sd*2.6;
+   var rad2=Math.max(3,r0*(1-e*0.94))+M*0.01*(1-e);
+   var ang2=a0+turns*6.283*e;
+   var x=cx+Math.cos(ang2)*rad2,y=cy+Math.sin(ang2)*rad2*0.80;
+   var ta=ang2-0.34*(1-e*0.5),tr=rad2+M*0.05*(1-e);
+   var tx=cx+Math.cos(ta)*tr,ty=cy+Math.sin(ta)*tr*0.80;
+   ctx.strokeStyle=H(sd<0.62?286:44,100,90,(0.16+0.55*e).toFixed(3));
+   ctx.lineWidth=Math.max(1,0.9+2.2*e);
+   ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(x,y);ctx.stroke();
+  }
+  /* cœur comprimé : il devient aveuglant juste avant l'ouverture */
+  var cr=Math.max(2,M*0.26*(1-e*0.90));
+  var cg=ctx.createRadialGradient(cx,cy,0,cx,cy,cr*3);
+  cg.addColorStop(0,'rgba(255,255,255,'+(0.35+0.60*e).toFixed(3)+')');
+  cg.addColorStop(0.34,'rgba(255,236,196,'+(0.24+0.40*e).toFixed(3)+')');
+  cg.addColorStop(1,'rgba(150,90,255,0)');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,cr*3,0,6.283);ctx.fill();
+  /* arcs de lentille qui se resserrent autour du cœur */
+  for(i=0;i<3;i++){
+   var ar=cr*(1.6+i*0.5),aa=bhBirth.seed+i*2.094+now*0.0006;
+   ctx.beginPath();ctx.arc(cx,cy,ar,aa,aa+2.2);
+   ctx.strokeStyle='rgba(244,232,255,'+((0.55-i*0.13)*(0.25+e)).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1.4,cr*0.08);ctx.stroke();
   }
   ctx.restore();ctx.globalAlpha=1;
  }
- /* --- 2. flash, ondes de choc et éclats : l'horizon s'ouvre --- */
- if(k>=0.30){
-  var k2=Math.min(1,(k-0.30)/0.70),fl=Math.max(0,1-(k-0.30)/0.24);
+ /* --- 2. ouverture de l'horizon (28 % -> 62 %) --- */
+ if(k>=0.28){
+  var ko=Math.min(1,(k-0.28)/0.34);
+  var fl=Math.max(0,1-(k-0.28)/0.16);
   if(fl>0.01){
-   var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,M*0.75);
-   fg.addColorStop(0,'rgba(255,255,255,'+(0.92*fl).toFixed(3)+')');
-   fg.addColorStop(0.38,'rgba(255,240,208,'+(0.50*fl).toFixed(3)+')');
-   fg.addColorStop(1,'rgba(170,120,255,0)');
+   var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,M*0.85);
+   fg.addColorStop(0,'rgba(255,255,255,'+(0.95*fl).toFixed(3)+')');
+   fg.addColorStop(0.34,'rgba(255,238,205,'+(0.55*fl).toFixed(3)+')');
+   fg.addColorStop(1,'rgba(160,110,255,0)');
    ctx.fillStyle=fg;ctx.fillRect(0,0,W,H_);
   }
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(i=0;i<4;i++){
-   var rk=Math.min(1,Math.max(0,(k2-i*0.10)/0.72));
+  /* onde de choc principale, puis deux échos chromatiques */
+  for(i=0;i<3;i++){
+   var rk=Math.max(0,Math.min(1,(ko-i*0.12)/0.78));
    if(rk<=0)continue;
-   var rr=M*(0.10+rk*0.98);
+   var rr=M*(0.08+0.94*rk);
    ctx.beginPath();ctx.arc(cx,cy,rr,0,6.283);
-   ctx.lineWidth=Math.max(1.5,M*0.030*(1-rk));
-   ctx.strokeStyle=H(i?274:44,100,i?84:92,(0.62*(1-rk)).toFixed(3));
-   ctx.shadowColor='#c9a6ff';ctx.shadowBlur=20;ctx.stroke();
+   ctx.lineWidth=Math.max(1.2,M*0.019*(1-rk)*(i?0.65:1));
+   ctx.strokeStyle=H(i===0?44:(i===1?286:200),100,i===0?92:84,(0.70*(1-rk)).toFixed(3));
+   ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=24;ctx.stroke();
+   if(i===0){
+    ctx.lineWidth=Math.max(1,M*0.007*(1-rk));
+    ctx.strokeStyle='rgba(255,255,255,'+(0.55*(1-rk)).toFixed(3)+')';ctx.stroke();
+   }
   }
   ctx.shadowBlur=0;
+  /* éclats d'ouverture : des rayons courts qui partent du nouvel horizon */
+  for(i=0;i<18;i++){
+   var sa=bhBirth.seed+i*0.349+now*0.0004;
+   var d0=M*(0.10+0.55*Math.min(1,ko*1.3))*(0.7+0.3*((i%3)/2));
+   var len=M*0.10*(1-ko);
+   var x0=cx+Math.cos(sa)*d0,y0=cy+Math.sin(sa)*d0*0.82;
+   var x1=cx+Math.cos(sa)*(d0+len),y1=cy+Math.sin(sa)*(d0+len)*0.82;
+   ctx.strokeStyle=H(i%2?44:286,100,94,(0.55*(1-ko)).toFixed(3));
+   ctx.lineWidth=Math.max(1,0.6+1.4*(1-ko));
+   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+  }
+  /* matière expulsée : grains qui retombent doucement */
   for(i=0;i<34;i++){
-   var sd2=(i*0.7548776662)%1;
-   var aa2=bhBirth.seed+sd2*6.283,dist=M*(0.10+sd2*1.0)*Math.min(1,k2*1.15);
-   var sx=cx+Math.cos(aa2)*dist,sy=cy+Math.sin(aa2)*dist*0.82;
-   var dx=sx-cx,dy=sy-cy,dl=Math.hypot(dx,dy)||1,tail=M*0.06*(1-k2);
-   ctx.strokeStyle=H(sd2<0.5?286:46,100,90,(0.5*(1-k2)).toFixed(3));
-   ctx.lineWidth=1.6;
-   ctx.beginPath();ctx.moveTo(sx-dx/dl*tail,sy-dy/dl*tail);ctx.lineTo(sx,sy);ctx.stroke();
+   var od=(i*0.7548776662+bhBirth.seed)%1;
+   var oa=bhBirth.seed+od*6.283,dist=M*(0.08+od*0.72)*Math.min(1,ko*1.1);
+   var ox=cx+Math.cos(oa)*dist,oy=cy+Math.sin(oa)*dist*0.82;
+   var tl=M*0.07*(1-ko);
+   ctx.strokeStyle=H(od<0.5?46:286,100,92,(0.46*(1-ko)).toFixed(3));
+   ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(ox-Math.cos(oa)*tl,oy-Math.sin(oa)*tl);ctx.lineTo(ox,oy);ctx.stroke();
+  }
+  ctx.restore();ctx.globalAlpha=1;
+ }
+ /* --- 3. stabilisation (55 % -> 100 %) --- */
+ if(k>=0.55){
+  var ks=Math.min(1,(k-0.55)/0.45),soft=1-ks;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  var ringR=M*(0.16+0.018*Math.sin(ks*6.283));
+  ctx.beginPath();ctx.arc(cx,cy,ringR,0,6.283);
+  ctx.lineWidth=Math.max(1,M*0.006*soft+0.6);
+  ctx.strokeStyle='rgba(226,206,255,'+(0.30*soft).toFixed(3)+')';ctx.stroke();
+  for(i=0;i<10;i++){
+   var pa=now*0.0012+i*0.628;
+   var pr2=M*(0.16+0.012*Math.sin(now/300+i));
+   var px2=cx+Math.cos(pa)*pr2,py2=cy+Math.sin(pa)*pr2*0.86;
+   ctx.fillStyle='rgba(255,244,214,'+(0.45*soft).toFixed(3)+')';
+   ctx.beginPath();ctx.arc(px2,py2,Math.max(0.8,1.6*soft),0,6.283);ctx.fill();
   }
   ctx.restore();
  }
@@ -2410,6 +2511,85 @@ function pickBodyType(){
  return 'star';
 }
 function bodyR(b){var m=Math.min(W,H_);return b.type==='gal'?m*0.13:(b.type==='bh'?m*0.055:m*0.034);}
+/* ===== MODÈLES DE TROU NOIR =====
+   Trois silhouettes franchement différentes pour ne plus confondre les
+   horizons à l'écran :
+   - le trou noir PRINCIPAL : grand disque d'accrétion, anneaux de palier,
+     croissant de lentille et jets (voir drawHole) ;
+   - le trou noir ERRANT : anneau très fin vu de biais, croissant de lentille
+     marqué, deux petits jets polaires, pas de gros liseré blanc ;
+   - le trou noir de PALIER : couronne d'épines roses, disque double et
+     faisceaux magenta (voir drawBoss).
+   Une galaxie naine n'a pas d'horizon : son noyau est un cœur lumineux à
+   bras spiraux. */
+function drawErrHole(x,y,R,hue,spin,t){
+ var i,rot=-0.34+spin*0.22;
+ ctx.save();ctx.translate(x,y);
+ /* halo froid + disque très fin, incliné */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ var lg=ctx.createRadialGradient(0,0,R*0.9,0,0,R*2.9);
+ lg.addColorStop(0,H(hue,100,70,0.26));lg.addColorStop(1,H(hue,100,55,0));
+ ctx.fillStyle=lg;ctx.beginPath();ctx.arc(0,0,R*2.9,0,6.283);ctx.fill();
+ ctx.rotate(rot);
+ for(i=0;i<2;i++){
+  var rr=R*(1.9+i*0.75);
+  ctx.beginPath();ctx.ellipse(0,0,rr,rr*(0.20+i*0.03),0,0,6.283);
+  ctx.lineWidth=Math.max(1.2,R*(0.20-i*0.07));
+  ctx.strokeStyle=H(lerpH(24,hue,0.55+i*0.2),100,86-i*14,(0.85-i*0.28).toFixed(2));
+  ctx.stroke();
+ }
+ ctx.restore();
+ /* croissant de lentille : la lumière du fond se courbe au-dessus de l'horizon */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.beginPath();ctx.arc(0,0,R*1.12,-2.75,-0.35);
+ ctx.lineWidth=Math.max(1.5,R*0.13);
+ ctx.strokeStyle='rgba(255,248,232,0.95)';ctx.shadowColor=H(hue,100,72,1);ctx.shadowBlur=16;
+ ctx.stroke();ctx.shadowBlur=0;
+ ctx.beginPath();ctx.arc(0,0,R*1.42,-2.5,0.10);
+ ctx.lineWidth=Math.max(1,R*0.05);
+ ctx.strokeStyle=H(hue,100,86,0.5);ctx.stroke();
+ /* deux jets polaires courts */
+ for(i=-1;i<=1;i+=2){
+  var jg=ctx.createLinearGradient(0,0,0,i*R*3.2);
+  jg.addColorStop(0,'rgba(255,235,255,0.55)');
+  jg.addColorStop(0.5,H(hue,100,80,0.22));
+  jg.addColorStop(1,H(hue,100,70,0));
+  ctx.fillStyle=jg;
+  ctx.beginPath();
+  ctx.moveTo(-R*0.16,i*R*0.9);ctx.lineTo(-R*0.05,i*R*3.2);
+  ctx.lineTo(R*0.05,i*R*3.2);ctx.lineTo(R*0.16,i*R*0.9);
+  ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+ /* horizon : disque noir, liseré mince, étincelle de lentille */
+ ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
+ ctx.lineWidth=Math.max(1.4,R*0.07);ctx.strokeStyle='rgba(255,252,244,0.92)';ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,0.9)';
+ ctx.beginPath();ctx.arc(-R*0.55,-R*0.72,Math.max(1,R*0.10),0,6.283);ctx.fill();
+ ctx.restore();
+}
+function drawDwarfCore(x,y,R,t){
+ var i,j;
+ ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+ var ng=ctx.createRadialGradient(0,0,0,0,0,R*1.5);
+ ng.addColorStop(0,'rgba(255,255,250,1)');
+ ng.addColorStop(0.22,'rgba(255,238,205,0.95)');
+ ng.addColorStop(0.52,'rgba(255,196,120,0.55)');
+ ng.addColorStop(1,'rgba(255,150,90,0)');
+ ctx.fillStyle=ng;ctx.beginPath();ctx.arc(0,0,R*1.5,0,6.283);ctx.fill();
+ for(i=0;i<2;i++){
+  var base=i*3.1416+t*0.0006;
+  ctx.beginPath();
+  for(j=0;j<=14;j++){
+   var u=j/14,a=base+u*2.4,rr=R*(0.5+u*2.4);
+   var px=Math.cos(a)*rr,py=Math.sin(a)*rr*0.62;
+   if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+  }
+  ctx.lineWidth=Math.max(1,R*0.18);ctx.strokeStyle='rgba(255,226,170,0.35)';ctx.stroke();
+ }
+ ctx.restore();
+}
+
 function spawnBody(){
  var type=pickBodyType(),m=Math.min(W,H_);
  /* apparition toujours loin de l'horizon : on part du bord du cadre, jamais
@@ -2466,7 +2646,8 @@ function drawBody(t){
  var dh=ctx.createRadialGradient(x,y,R*0.6,x,y,R*2.8);
  dh.addColorStop(0,'rgba(5,1,13,0.62)');dh.addColorStop(1,'rgba(5,1,13,0)');
  ctx.fillStyle=dh;ctx.beginPath();ctx.arc(x,y,R*2.8,0,6.283);ctx.fill();
- if(b.type==='gal'){
+  if(b.type==='gal'){
+  /* galaxie naine : un noyau lumineux et des bras, PAS un horizon noir */
   var sz=Math.round(R*1.7*DPR),key='body'+sz;
   var bmp=galCache[key]||(galCache[key]=buildGalaxy(1,sz));
   var half=bmp.width/2/DPR;
@@ -2475,23 +2656,23 @@ function drawBody(t){
   ctx.drawImage(bmp,-half,-half,bmp.width/DPR,bmp.height/DPR);
   ctx.restore();
   ctx.globalCompositeOperation='source-over';
-  ctx.beginPath();ctx.arc(x,y,R*0.34,0,6.283);ctx.fillStyle='#000';ctx.fill();
-  ctx.lineWidth=Math.max(1.5,R*0.10);ctx.strokeStyle='#fff6db';
-  ctx.shadowColor='#ffd9a0';ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+  drawDwarfCore(x,y,R*0.86,t);
  }else if(b.type==='bh'){
-  var cg=ctx.createRadialGradient(x,y,R*0.5,x,y,R*3.2);
-  cg.addColorStop(0,H(b.h,100,80,0.55));cg.addColorStop(1,H(b.h,100,50,0));
-  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(x,y,R*3.2,0,6.283);ctx.fill();
-  ctx.save();ctx.translate(x,y);ctx.rotate(-0.32+b.spin*0.25);
-  for(i=0;i<2;i++){
-   ctx.beginPath();ctx.ellipse(0,0,R*(1.45+i*0.5),R*(1.45+i*0.5)*0.30,0,0,6.283);
-   ctx.lineWidth=Math.max(1.5,R*0.26);ctx.strokeStyle=H(lerpH(28,b.h,0.6+i*0.2),100,84-i*12,0.85-i*0.2);ctx.stroke();
+  /* trou noir errant : modèle propre, anneau fin + croissant + jets courts */
+  drawErrHole(x,y,R,b.h,t,b.spin);
+ }else{
+  /* étoile vagabonde : couronne pulsante, aucun anneau d'horizon */
+  ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+  for(i=0;i<12;i++){
+   var ca=i/12*6.283+t*0.0008,cl=R*(1.25+0.22*Math.sin(t/240+i*1.9));
+   ctx.beginPath();
+   ctx.moveTo(Math.cos(ca-0.09)*R*0.95,Math.sin(ca-0.09)*R*0.95);
+   ctx.lineTo(Math.cos(ca)*cl,Math.sin(ca)*cl);
+   ctx.lineTo(Math.cos(ca+0.09)*R*0.95,Math.sin(ca+0.09)*R*0.95);
+   ctx.closePath();
+   ctx.fillStyle='rgba(214,244,255,0.30)';ctx.fill();
   }
   ctx.restore();
-  ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
-  ctx.lineWidth=Math.max(1.5,R*0.12);ctx.strokeStyle='rgba(255,250,235,0.92)';
-  ctx.shadowColor=H(b.h,100,70,1);ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
- }else{
   var sg=ctx.createRadialGradient(x-R*0.3,y-R*0.34,R*0.08,x,y,R*1.5);
   sg.addColorStop(0,'#ffffff');sg.addColorStop(0.32,'#eaf8ff');sg.addColorStop(1,H(b.h,100,68,0.95));
   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();
@@ -2713,23 +2894,60 @@ function spawnBoss(si){
 }
 function drawBoss(){
  var b=bossEnt;if(!b)return;
- var R=b.r,x=b.x,y=b.y,i;
+ var R=b.r,x=b.x,y=b.y,i,t=performance.now();
  ctx.save();
- var g=ctx.createRadialGradient(x,y,R*0.6,x,y,R*3);
- g.addColorStop(0,'rgba(255,90,150,0.30)');g.addColorStop(1,'rgba(120,30,90,0)');
- ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R*3,0,6.283);ctx.fill();
- ctx.save();ctx.translate(x,y);ctx.rotate(-0.35+b.spin*0.20);
- for(i=0;i<2;i++){
-  ctx.beginPath();ctx.ellipse(0,0,R*(1.5+i*0.55),R*(1.5+i*0.55)*0.30,0,0,6.283);
-  ctx.lineWidth=Math.max(2,R*(0.20-i*0.05));
-  ctx.strokeStyle='rgba(255,'+(130+i*40)+',190,'+(0.9-i*0.3)+')';ctx.stroke();
+ /* halo rose pulsant */
+ var g=ctx.createRadialGradient(x,y,R*0.5,x,y,R*3.4);
+ g.addColorStop(0,'rgba(255,120,180,0.34)');g.addColorStop(1,'rgba(120,30,90,0)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R*3.4,0,6.283);ctx.fill();
+ /* couronne d'épines : signature du trou noir de palier */
+ ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+ ctx.rotate(t*0.00028);
+ for(i=0;i<16;i++){
+  var a=i/16*6.283,ln=R*(1.34+0.30*Math.sin(t/260+i*1.7));
+  ctx.beginPath();
+  ctx.moveTo(Math.cos(a-0.055)*R*1.04,Math.sin(a-0.055)*R*1.04);
+  ctx.lineTo(Math.cos(a)*ln,Math.sin(a)*ln);
+  ctx.lineTo(Math.cos(a+0.055)*R*1.04,Math.sin(a+0.055)*R*1.04);
+  ctx.closePath();
+  ctx.fillStyle='rgba(255,'+(110+(i%3)*45)+',190,0.5)';ctx.fill();
  }
  ctx.restore();
- ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
- ctx.lineWidth=Math.max(2,R*0.09);ctx.strokeStyle='rgba(255,220,240,0.95)';
- ctx.shadowColor='#ff6aa0';ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+ /* disque double, vu de biais */
+ ctx.save();ctx.translate(x,y);ctx.rotate(-0.42+b.spin*0.18);
+ for(i=0;i<2;i++){
+  var rr=R*(1.75+i*0.72);
+  ctx.beginPath();ctx.ellipse(0,0,rr,rr*0.24,0,0,6.283);
+  ctx.lineWidth=Math.max(2,R*(0.22-i*0.06));
+  ctx.strokeStyle=i?'rgba(196,138,255,0.55)':'rgba(255,150,196,0.9)';ctx.stroke();
+ }
  ctx.restore();
- /* barre sous le boss : elle ne recouvre plus le nom du palier */
+ /* faisceaux polaires magenta */
+ ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+ for(i=-1;i<=1;i+=2){
+  var jg=ctx.createLinearGradient(0,0,0,i*R*4);
+  jg.addColorStop(0,'rgba(255,220,240,0.65)');
+  jg.addColorStop(0.45,'rgba(255,110,170,0.28)');
+  jg.addColorStop(1,'rgba(255,80,150,0)');
+  ctx.fillStyle=jg;
+  ctx.beginPath();ctx.moveTo(-R*0.30,0);ctx.lineTo(-R*0.08,i*R*4);
+  ctx.lineTo(R*0.08,i*R*4);ctx.lineTo(R*0.30,0);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+ /* horizon + liseré chaud */
+ ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fillStyle='#000';ctx.fill();
+ ctx.beginPath();ctx.arc(x,y,R*1.06,0,6.283);
+ ctx.lineWidth=Math.max(1.6,R*0.09);ctx.strokeStyle='rgba(255,214,236,0.95)';
+ ctx.shadowColor='#ff6aa0';ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+ /* croissant de lentille en haut à droite */
+ ctx.beginPath();ctx.arc(x,y,R*1.10,-1.15,0.55);
+ ctx.lineWidth=Math.max(1.4,R*0.11);ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.stroke();
+ /* anneau de ciblage pointillé */
+ ctx.setLineDash([5,7]);ctx.lineWidth=1.6;ctx.strokeStyle='rgba(255,170,205,0.55)';
+ ctx.beginPath();ctx.arc(x,y,R*1.55+3*Math.sin(t/300),0,6.283);ctx.stroke();
+ ctx.setLineDash([]);
+ ctx.restore();
+/* barre sous le boss : elle ne recouvre plus le nom du palier */
  var bw=R*4,bh=7,bx=x-bw/2,by=y+R*1.75;
  ctx.fillStyle='#000';ctx.fillRect(bx-2,by-2,bw+4,bh+4);
  ctx.fillStyle='#3a1030';ctx.fillRect(bx,by,bw,bh);
@@ -2803,108 +3021,196 @@ function drawSuction(){
  }
 }
 
-/* ----- Implosion : spirale de typhon -----
-   Plus de rayons géométriques : la matière s'enroule, accélère et se tord
-   autour de l'horizon, puis les bras sont projetés en spirale. */
+/* ===== IMPLOSION : effondrement puis détonation =====
+   Deux temps très lisibles :
+   A. 0–700 ms : le trou noir se comprime, le disque accélère, la lumière
+      tombe en spirale vers le centre et le cadre s'assombrit ;
+   B. 700 ms → fin : détonation. Flash blanc, trois ondes de choc
+      chromatiques, 24 faisceaux radiaux, 3 bras de matière projetée en
+      spirale et 6 nappes de gaz chaud qui se dilatent.
+   Tout est dessiné en mode additif : le spectacle reste dans la palette
+   violet / or du jeu et ne coûte que quelques dizaines d'arcs. */
 function fireBoom(b){
  b.fired=true;if(S.opt.fx)warp=1;vib([120,40,200,40,400]);
- var cx=W/2,cy=H_/2,R=Math.max(W,H_),i;
- b.gas=[];b.deb=[];b.sp=[];
- var hs=[20,40,330,285,200,270];
- for(i=0;i<12;i++)b.gas.push({a:Math.random()*6.283,d:R*(0.10+Math.random()*0.32),r:R*(0.12+Math.random()*0.16),h:hs[i%6],sw:Math.random()<0.5?-1:1});
- for(i=0;i<190;i++){
-  var a=Math.random()*6.283,rr=Math.random();
-  b.deb.push({a:a,rr:rr,r0:R*(0.03+rr*0.18),grow:R*(0.42+rr*1.15),
-   turns:1.6+Math.random()*2.8,sw:Math.random()<0.64?1:-1,
-   s:1+Math.random()*3.2,v:0.65+Math.random()*0.70,
-   h:Math.random()<0.55?26+Math.random()*30:288+Math.random()*46});
+ var R=Math.max(W,H_),i;
+ b.gas=[];b.deb=[];b.sp=[];b.rays=[];
+ var hs=[44,26,330,286,200,270];
+ for(i=0;i<6;i++)b.gas.push({a:Math.random()*6.283,d:R*(0.05+Math.random()*0.16),
+  r:R*(0.10+Math.random()*0.14),h:hs[i],sw:Math.random()<0.5?-1:1,
+  ex:0.6+Math.random()*0.9});
+ for(i=0;i<24;i++)b.rays.push({a:i/24*6.283+Math.random()*0.12,w:1.2+Math.random()*2.4,
+  l:0.55+Math.random()*0.75,h:i%3===0?44:(i%3===1?286:196)});
+ for(i=0;i<176;i++){
+  var a=Math.random()*6.283,rr=Math.random(),arm=i%3;
+  b.deb.push({a:a+arm*2.094,rr:rr,r0:R*(0.02+rr*0.05),grow:R*(0.45+rr*1.05),
+   turns:1.8+Math.random()*3.1,sw:(arm===1?-1:1),
+   s:1+Math.random()*3.4,v:0.55+Math.random()*0.80,
+   h:rr<0.55?26+Math.random()*28:286+Math.random()*46});
  }
- for(i=0;i<40;i++)b.sp.push({a:Math.random()*6.283,d:R*(0.10+Math.random()*0.5),ph:Math.random()*6,s:3+Math.random()*6});
+ for(i=0;i<44;i++)b.sp.push({a:Math.random()*6.283,d:R*(0.06+Math.random()*0.6),
+  ph:Math.random()*6,s:2.4+Math.random()*5.4,h:i%2?44:286});
 }
 function drawBoom(el){
  el=Math.max(0,el);
- var cx=W/2,cy=H_/2,R=Math.max(W,H_),b=boom,i,k,j;
- /* --- 1. effondrement : le trou noir tourbillonne et se contracte --- */
- if(el<600){
-  var k0=el/600,e0=k0*k0;
-  stepDisk(1+k0*12);
-  drawHole(b.snap.r*(1-e0*0.92),b.snap.st,b.snap.col);
+ var cx=W/2,cy=H_/2,R=Math.max(W,H_),b=boom,i,j,k;
+ /* --- A. effondrement : le trou noir tourbillonne et se contracte --- */
+ if(el<700){
+  var k0=el/700,e0=Math.pow(k0,1.7);
+  stepDisk(1+k0*16);
+  /* voile sombre : l'écran se referme sur le point */
+  var vg=ctx.createRadialGradient(cx,cy,R*0.02,cx,cy,R*0.85);
+  vg.addColorStop(0,'rgba(4,1,12,0)');
+  vg.addColorStop(0.55,'rgba(4,1,12,'+(0.30*e0).toFixed(3)+')');
+  vg.addColorStop(1,'rgba(4,1,12,'+(0.72*e0).toFixed(3)+')');
+  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H_);
+  /* une galaxie n'a pas d'horizon dessiné à ce moment (galFade est à zéro) :
+     on montre un disque simple, sinon l'effondrement paraît vide */
+  var sst=b.snap.st;
+  if(sst&&sst.gal)sst={d:2.6,jet:0,gal:0,c:sst.c};
+  drawHole(b.snap.r*(1-e0*0.94),sst,b.snap.col);
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(i=0;i<24;i++){
-   var aa=i/24*6.283+el*0.014,rr0=R*(0.34-0.26*e0);
-   var x1=cx+Math.cos(aa-0.55)*rr0*1.3,y1=cy+Math.sin(aa-0.55)*rr0*1.3*0.74;
-   var x0=cx+Math.cos(aa)*rr0,y0=cy+Math.sin(aa)*rr0*0.74;
-   ctx.strokeStyle='rgba(255,228,170,'+(0.18+0.26*e0).toFixed(3)+')';
-   ctx.lineWidth=Math.max(1,R*0.008);
-   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x0,y0);ctx.stroke();
+  /* trois bras de lumière qui s'enroulent de plus en plus vite */
+  for(i=0;i<3;i++){
+   var ba=i*2.094+el*0.0035*(1+e0*1.8);
+   ctx.beginPath();
+   for(j=0;j<=22;j++){
+    var u=j/22,rad=R*(0.46-0.44*e0)*(1-u*0.62);
+    var an=ba+u*2.9;
+    var px=cx+Math.cos(an)*rad,py=cy+Math.sin(an)*rad*0.74;
+    if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+   }
+   ctx.lineWidth=Math.max(1.2,R*0.014*(0.5+e0));
+   ctx.strokeStyle='rgba(255,238,196,'+(0.12+0.34*e0).toFixed(3)+')';
+   ctx.stroke();
+  }
+  /* éclairs qui se resserrent autour du cœur */
+  for(i=0;i<10;i++){
+   var aa=el*0.0024+i*0.628,rr0=R*(0.30-0.26*e0);
+   var ax=cx+Math.cos(aa)*rr0,ay=cy+Math.sin(aa)*rr0*0.78;
+   var bx=cx+Math.cos(aa-0.4)*(rr0*1.35),by=cy+Math.sin(aa-0.4)*(rr0*1.35)*0.78;
+   ctx.strokeStyle='rgba(255,232,180,'+(0.10+0.30*e0).toFixed(3)+')';
+   ctx.lineWidth=Math.max(1,R*0.006);
+   ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ax,ay);ctx.stroke();
   }
   ctx.restore();ctx.globalAlpha=1;
-  var g0=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.35*e0+10);
-  g0.addColorStop(0,'rgba(255,255,255,'+(0.9*e0)+')');g0.addColorStop(1,'rgba(255,200,120,0)');
+  /* cœur aveuglant au dernier instant */
+  var g0=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.30*e0+12);
+  g0.addColorStop(0,'rgba(255,255,255,'+(0.95*e0*e0).toFixed(3)+')');
+  g0.addColorStop(0.45,'rgba(255,214,150,'+(0.55*e0*e0).toFixed(3)+')');
+  g0.addColorStop(1,'rgba(255,170,90,0)');
   ctx.fillStyle=g0;ctx.fillRect(0,0,W,H_);
   return;
  }
  if(!b.fired)fireBoom(b);
- k=(el-600)/3200;
+ k=(el-700)/2100;
  if(k>=1){boom=null;startBhBirth();return;}
- var ek=1-Math.pow(1-k,3),rot=el*0.0026;
- ctx.save();
- ctx.globalCompositeOperation='lighter';
- /* --- 2. bras du typhon : arcs spiraux qui tournent vite --- */
- for(i=0;i<4;i++){
-  var base0=i/4*6.283+rot*2.4;
-  ctx.beginPath();
-  for(j=0;j<=26;j++){
-   var u=j/26,rr=R*(0.02+u*0.98*ek);
-   var ang=base0+u*2.8;
-   var sx=cx+Math.cos(ang)*rr,sy=cy+Math.sin(ang)*rr*0.60*(0.45+u*0.55);
-   if(j===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
-  }
-  ctx.lineWidth=Math.max(1,R*0.030*(1-k));
-  ctx.strokeStyle='rgba(255,236,196,'+(0.44*(1-k)).toFixed(3)+')';
-  ctx.stroke();
+ var ek=1-Math.pow(1-k,2.6),rot=el*0.0022;
+ /* --- B. détonation --- */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ /* 1. flash de détonation */
+ var fl=Math.max(0,1-(el-700)/260);
+ if(fl>0.01){
+  var fg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.9);
+  fg.addColorStop(0,'rgba(255,255,255,'+(0.95*fl).toFixed(3)+')');
+  fg.addColorStop(0.30,'rgba(255,240,205,'+(0.60*fl).toFixed(3)+')');
+  fg.addColorStop(1,'rgba(180,120,255,0)');
+  ctx.fillStyle=fg;ctx.fillRect(0,0,W,H_);
  }
- /* --- 3. matière projetée en spirale --- */
+ /* 1.b halo résiduel : le cœur reste chaud et éclaire les bras */
+ var ag=Math.max(0,1-k*1.35);
+ if(ag>0.02){
+  var agr=R*(0.06+0.30*Math.pow(k,0.55));
+  var acg=ctx.createRadialGradient(cx,cy,0,cx,cy,agr*2.4);
+  acg.addColorStop(0,'rgba(255,248,228,'+(0.80*ag).toFixed(3)+')');
+  acg.addColorStop(0.28,'rgba(255,206,140,'+(0.45*ag).toFixed(3)+')');
+  acg.addColorStop(0.62,H(286,100,70,(0.20*ag).toFixed(3)));
+  acg.addColorStop(1,'rgba(140,80,255,0)');
+  ctx.fillStyle=acg;ctx.beginPath();ctx.arc(cx,cy,agr*2.4,0,6.283);ctx.fill();
+ }
+ /* 1.c coque de braises : une nappe chaude qui s'étend jusqu'à la fin */
+ var em=Math.max(0,1-k);
+ if(em>0.02){
+  var emr=R*(0.16+0.52*ek);
+  var eg=ctx.createRadialGradient(cx,cy,emr*0.55,cx,cy,emr);
+  eg.addColorStop(0,'rgba(255,196,120,0)');
+  eg.addColorStop(0.72,H(34,100,62,(0.20*em).toFixed(3)));
+  eg.addColorStop(1,'rgba(255,150,90,0)');
+  ctx.fillStyle=eg;ctx.beginPath();ctx.arc(cx,cy,emr,0,6.283);ctx.fill();
+ }
+ /* 2. ondes de choc : une dorée rapide, une violette, une bleue plus lentes */
+ for(i=0;i<3;i++){
+  var sh=Math.max(0,Math.min(1,(k-i*0.05)/0.62));
+  if(sh<=0)continue;
+  var sr=R*(0.05+0.98*sh);
+  ctx.beginPath();ctx.arc(cx,cy,sr,0,6.283);
+  ctx.lineWidth=Math.max(1.4,R*0.026*(1-sh));
+  ctx.strokeStyle=H(i===0?44:(i===1?286:200),100,i===0?94:84,(0.66*(1-sh)).toFixed(3));
+  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=26;ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ /* 3. faisceaux radiaux : la lumière s'échappe en étoile */
+ for(i=0;i<b.rays.length;i++){
+  var ry=b.rays[i],ra=ry.a+rot*0.55;
+  var rl=Math.max(0,1-k*2.1);
+  if(rl<=0)continue;
+  var d0=R*(0.06+0.10*ek),d1=R*(0.18+ry.l*ek*0.95),dm=d0+d1*0.5;
+  ctx.fillStyle=H(ry.h,100,92,(0.20*rl).toFixed(3));
+  ctx.beginPath();
+  ctx.moveTo(cx+Math.cos(ra)*d0,cy+Math.sin(ra)*d0);
+  ctx.lineTo(cx+Math.cos(ra-0.045)*dm,cy+Math.sin(ra-0.045)*dm);
+  ctx.lineTo(cx+Math.cos(ra)*d1,cy+Math.sin(ra)*d1);
+  ctx.lineTo(cx+Math.cos(ra+0.045)*dm,cy+Math.sin(ra+0.045)*dm);
+  ctx.closePath();ctx.fill();
+ }
+ /* 4. matière projetée en trois bras spiraux, avec traînée courbe */
  for(i=0;i<b.deb.length;i++){
   var d=b.deb[i];
-  var uu=Math.pow(k,d.v),ku=Math.max(0,k-0.045),km=Math.max(0,k-0.022),um=Math.pow(km,d.v);
+  var uu=Math.pow(k,d.v),ku=Math.max(0,k-0.05),km=Math.max(0,k-0.025),um=Math.pow(km,d.v);
   var r2=d.r0+d.grow*uu,r1=d.r0+d.grow*Math.pow(ku,d.v),rm=d.r0+d.grow*um;
-  var a2=d.a+d.sw*(d.turns*6.283*uu+rot*1.1),a1=d.a+d.sw*(d.turns*6.283*Math.pow(ku,d.v)+rot*1.1);
-  var am=d.a+d.sw*(d.turns*6.283*um+rot*1.1);
-  var px=cx+Math.cos(a2)*r2,py=cy+Math.sin(a2)*r2*0.66;
-  var qx=cx+Math.cos(a1)*r1,qy=cy+Math.sin(a1)*r1*0.66;
-  var mx=cx+Math.cos(am)*rm,my=cy+Math.sin(am)*rm*0.66;
-  ctx.strokeStyle=H(d.h,100,74,(0.60*(1-k)).toFixed(3));
-  ctx.lineWidth=Math.max(1,d.s*0.55*(0.5+0.5*(1-k)));
+  var a2=d.a+d.sw*(d.turns*6.283*uu+rot*0.9);
+  var a1=d.a+d.sw*(d.turns*6.283*Math.pow(ku,d.v)+rot*0.9);
+  var am=d.a+d.sw*(d.turns*6.283*um+rot*0.9);
+  var px=cx+Math.cos(a2)*r2,py=cy+Math.sin(a2)*r2*0.68;
+  var qx=cx+Math.cos(a1)*r1,qy=cy+Math.sin(a1)*r1*0.68;
+  var mx=cx+Math.cos(am)*rm,my=cy+Math.sin(am)*rm*0.68;
+  ctx.strokeStyle=H(d.h,100,82,(0.85*(1-k)).toFixed(3));
+  ctx.lineWidth=Math.max(1.2,d.s*0.65*(0.4+0.6*(1-k)));
   ctx.beginPath();ctx.moveTo(qx,qy);ctx.quadraticCurveTo(mx,my,px,py);ctx.stroke();
-  ctx.fillStyle=H(d.h,100,92,(0.55*(1-k)).toFixed(3));
-  ctx.beginPath();ctx.arc(px,py,Math.max(0.7,d.s*0.42),0,6.283);ctx.fill();
+  ctx.fillStyle=H(d.h,100,96,(0.82*(1-k)).toFixed(3));
+  ctx.beginPath();ctx.arc(px,py,Math.max(0.7,d.s*0.38*(1-k*0.6)),0,6.283);ctx.fill();
  }
- /* --- 4. gaz chauds, eux aussi enroulés --- */
+ /* 5. nappes de gaz chaud : ellipses douces qui se dilatent */
  for(i=0;i<b.gas.length;i++){
   var gs=b.gas[i];
-  var ga=gs.a+gs.sw*(k*3.4+rot*0.6),gd=gs.d*ek;
-  var gx=cx+Math.cos(ga)*gd,gy=cy+Math.sin(ga)*gd*0.7,rad=gs.r*(0.5+ek);
+  var ga=gs.a+gs.sw*(k*3.0+rot*0.5),gd=gs.d*ek*1.2;
+  var gx=cx+Math.cos(ga)*gd,gy=cy+Math.sin(ga)*gd*0.7,rad=gs.r*(0.6+ek*gs.ex*1.8);
   var gr=ctx.createRadialGradient(gx,gy,0,gx,gy,rad);
-  gr.addColorStop(0,H(gs.h,100,62,0.30*(1-k)));gr.addColorStop(1,H(gs.h,100,50,0));
-  ctx.fillStyle=gr;ctx.beginPath();ctx.arc(gx,gy,rad,0,6.283);ctx.fill();
+  gr.addColorStop(0,H(gs.h,100,68,(0.44*(1-k)).toFixed(3)));
+  gr.addColorStop(1,H(gs.h,100,50,0));
+  ctx.fillStyle=gr;
+  ctx.beginPath();ctx.ellipse(gx,gy,rad,rad*0.62,ga,0,6.283);ctx.fill();
  }
- ctx.restore();
- ctx.globalCompositeOperation='source-over';
- ctx.globalAlpha=1;
- /* --- 5. étincelles en orbite et flash final --- */
+ /* 6. braises et étincelles en orbite */
  for(i=0;i<b.sp.length;i++){
   var sp=b.sp[i];
-  var sr=R*(0.08+0.6*ek)+sp.d*0.2,sa=sp.a+rot*1.6;
-  var sx2=cx+Math.cos(sa)*sr,sy2=cy+Math.sin(sa)*sr*0.7;
+  var sr2=R*(0.06+0.55*ek)+sp.d*0.22,sa=sp.a+rot*1.4;
+  var sx2=cx+Math.cos(sa)*sr2,sy2=cy+Math.sin(sa)*sr2*0.7;
   ctx.globalAlpha=Math.max(0,1-k)*0.9;
-  ctx.strokeStyle='#fff3b0';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(sx2-sp.s,sy2);ctx.lineTo(sx2+sp.s,sy2);
-  ctx.moveTo(sx2,sy2-sp.s);ctx.lineTo(sx2,sy2+sp.s);ctx.stroke();
+  ctx.strokeStyle=H(sp.h,100,92,0.9);ctx.lineWidth=1.5;
+  var ls=sp.s*(1-k*0.5);
+  ctx.beginPath();ctx.moveTo(sx2-ls,sy2);ctx.lineTo(sx2+ls,sy2);
+  ctx.moveTo(sx2,sy2-ls);ctx.lineTo(sx2,sy2+ls);ctx.stroke();
  }
  ctx.globalAlpha=1;
- var fl=Math.max(0,1-(el-600)/350);
- if(fl>0){ctx.fillStyle='rgba(255,255,255,'+fl+')';ctx.fillRect(0,0,W,H_);}
+ /* 7. anneau de braises : le trou noir laisse une couronne qui se referme */
+ var er=Math.max(0,Math.min(1,k/0.9));
+ if(er>0.02){
+  var erR=R*(0.30+0.55*Math.pow(er,0.7));
+  ctx.beginPath();ctx.arc(cx,cy,erR,0,6.283);
+  ctx.lineWidth=Math.max(1.2,R*0.012*(1-er*0.5));
+  ctx.strokeStyle='rgba(255,206,140,'+(0.24*(1-er)).toFixed(3)+')';ctx.stroke();
+ }
+ ctx.restore();ctx.globalAlpha=1;
 }
 
 /* arcs d'instabilité autour de l'horizon + flash d'effondrement */
@@ -3608,6 +3914,11 @@ function render(){
   h+=skillCard('qo','🌀','Surcharge quantique',qc,qd,!!qo);
   h+=skillCard('qe','🧬','Intrication quantique',ec,ed,ql>0);
   h+=skillCard('gift','🎁','Cadeau stellaire',gc,gd,!!S.gift);
+  var dtc=skillCost(BAL.dtCost),sdc=skillCost(BAL.sondeCost);
+  var dtD='Pendant '+BAL.dtDur+' s, le rayonnement de Hawking tombe de '+Math.round((1-BAL.dtLoss)*100)+' % et tous les gains passent à x'+BAL.dtGain+'. Le meilleur outil quand la masse baisse.';
+  if(dtActive())dtD='Active : encore '+Math.ceil(dtLeft()/1000)+' s de rayonnement réduit et de gains x'+BAL.dtGain+'.';
+  h+=skillCard('dt','⏳','Dilatation temporelle',dtc,dtD,dtActive());
+  h+=skillCard('sonde','🛰️','Sonde gravitationnelle',sdc,'Attire immédiatement un corps errant : étoile, trou noir ou galaxie naine. Pratique quand la scène est vide.',false);
   h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
  }else if(tab==='ach'){
   h+=sect('Succès',achCount()+' / '+ACH.length,'gold');
@@ -3749,6 +4060,19 @@ function useSkill(id){
   if(S.anti<qc)return toast('Il te faut '+qc+' ⚛️ antimatière');
   S.anti-=qc;qo={ph:0,t:0,taps:0,pw:0,sp:0};
   vib([30,30,30]);toast('⚛️ Surcharge : spamme le trou noir pendant '+BAL.qoCharge+' s !',1);
+ }else if(id==='dt'){
+  if(dtActive())return toast('Dilatation déjà active');
+  var dtc=skillCost(BAL.dtCost);
+  if(S.anti<dtc)return toast('Il te faut '+dtc+' ⚛️ antimatière');
+  S.anti-=dtc;S.dt=Date.now()+BAL.dtDur*1000;
+  if(S.opt.fx)warp=Math.max(warp,0.6);pulse=1;
+  burst(40,'#9af0ff');vib([30,20,60]);
+  toast('⏳ Dilatation : rayonnement -'+Math.round((1-BAL.dtLoss)*100)+' % et gains x'+BAL.dtGain+' pendant '+BAL.dtDur+' s',1);
+ }else if(id==='sonde'){
+  if(bodyEnt)return toast('🌀 Un corps céleste est déjà en orbite');
+  var sc=skillCost(BAL.sondeCost);
+  if(S.anti<sc)return toast('Il te faut '+sc+' ⚛️ antimatière');
+  S.anti-=sc;vib([20,30,20]);spawnBody();
  }else if(id==='qe'){
   if(qeLeft()>0)return toast('Intrication déjà active');
   var ec=skillCost(BAL.qeCost);
@@ -4212,6 +4536,7 @@ function tick(now){
  mgTick(dt);
 
  if(boostT>0){boostT-=dt;if(boostT<0)boostT=0;}
+ if(S.dt&&Date.now()>=S.dt){S.dt=0;toast('⏳ Dilatation terminée');}
  /* éclipse gravitationnelle : elle revient périodiquement, quel que soit le palier */
  if(eclT>0){
   eclT-=dt;if(eclT<0)eclT=0;
