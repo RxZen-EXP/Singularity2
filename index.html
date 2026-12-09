@@ -8,7 +8,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.1.1',sha:'0da9271e295954c87ab6577b2147dfb6ad08a1dce4b9db751b5bbb45e9a0929a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.1.2',sha:'a2509e7a5cc4b3c8c90c4c4212567bdb34979ba82366d0204e1bd910454cc43a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -3653,11 +3653,18 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
  var U=window.S2BH_UPD, bar=document.getElementById('upd'), txt=document.getElementById('updTxt'),
      go=document.getElementById('updGo'), no=document.getElementById('updNo');
  if(!U||!bar||!go||!txt)return;
+ /* trois hébergeurs : les deux CDN peuvent servir un fichier en cache,
+    l'API GitHub donne toujours la dernière version */
  var base=['https://raw.githubusercontent.com/'+U.owner+'/'+U.repo+'/'+U.branch+'/',
-           'https://cdn.jsdelivr.net/gh/'+U.owner+'/'+U.repo+'@'+U.branch+'/'],
-     src=null, man=null, busy=false;
+           'https://cdn.jsdelivr.net/gh/'+U.owner+'/'+U.repo+'@'+U.branch+'/',
+           'https://api.github.com/repos/'+U.owner+'/'+U.repo+'/contents/'],
+     man=null, busy=false;
+ function apiUrl(u){return u.indexOf('api.github.com')>=0;}
+ function srcUrl(b,path){
+  return apiUrl(b)?(b+path+'?ref='+U.branch+'&t='+Date.now()):(b+path+'?t='+Date.now());
+ }
  function getTxt(u){
-  return fetch(u,{cache:'no-store'}).then(function(r){
+  return fetch(u,{cache:'no-store',headers:apiUrl(u)?{Accept:'application/vnd.github.raw'}:{}}).then(function(r){
    if(!r.ok)throw new Error('http '+r.status);
    return r.text();
   });
@@ -3669,7 +3676,7 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
   function next(){
    if(i>=base.length){cb(best);return;}
    var b=base[i++];
-   getTxt(b+U.man+'?t='+Date.now()).then(function(t){
+   getTxt(srcUrl(b,U.man)).then(function(t){
     var m;try{m=JSON.parse(t);}catch(e){m=null;}
     if(m&&m.v&&(!best||cmpVer(m.v,best.v)>0))best=m;
     next();
@@ -3716,7 +3723,7 @@ render();requestAnimationFrame(frame);requestAnimationFrame(tick);
   function next(){
    if(i>=base.length)return Promise.reject(new Error('offline'));
    var b=base[i++];
-   return getTxt(b+path+'?t='+Date.now()).then(function(code){
+   return getTxt(srcUrl(b,path)).then(function(code){
     return shaOf(code).then(function(h){
      if(h&&m.sha&&h!==m.sha)throw new Error('empreinte');
      if(code.indexOf('S2BH_UPD')<0||code.indexOf("ver:'"+m.v+"'")<0)throw new Error('code');
