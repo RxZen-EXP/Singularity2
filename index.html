@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.7.0',sha:'4ecdec56557d0c7c996f81794ebf057f378280146d4e57434298107abc04d64b',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.7.1',sha:'0018245213fdf7815a2cef47cc530b4808cf280d59e080b208900130c6ac524a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -627,7 +627,8 @@ var QUANTA=[
    palier. Sert au HUD et au tick. */
 function qpsNow(){
  if(!(S.record>1))return 0;
- return (lossRate()/Math.max(1,S.record))*BAL.qRate*(1+0.20*rlN('rQuanta'))*(1+0.15*ml('mQuanta'));
+ /* plafond : le gain de quanta ne décolle pas quand le record s'envole */
+ return Math.min(0.08,(lossRate()/Math.max(1,S.record))*BAL.qRate*(1+0.20*rlN('rQuanta'))*(1+0.15*ml('mQuanta')));
 }
 /* Synergie antimatière : +1 % de frappe par ⚛️ possédée, plafonné à +100 %. */
 function antiTapMul(){return Math.min(1,0.01*lv('antiCore')*Math.max(0,S.anti||0));}
