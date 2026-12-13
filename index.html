@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.13.0',sha:'d126b31636aa9db17a68f8af2565c2df54b379ff35c79505a2368e98b1220772',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.14.0',sha:'a67da057d6acad42bbfd75a7e37e33ca7479a357215753e1886725df54195ba4',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -3549,6 +3549,8 @@ function wxXp(n){
 }
 /* ----- Journal (8) : les 15 derniers messages importants ----- */
 function jlog(m){
+ /* lot 9 : tout événement du journal court part aussi dans le journal de bord */
+ lgEv('evt',String(m==null?'':m).replace(/<[^>]*>/g,''));
  if(!S.log)S.log=[];
  m=String(m).replace(/</g,'&lt;').slice(0,110);
  if(S.log[0]===m)return;
@@ -4607,6 +4609,374 @@ function marketCard(){
  return h;
 }
 
+/* =====================================================================
+   LOT 9 — JOURNAL DE BORD SYNCHRONISÉ AVEC GITHUB
+   Chaque action du jeu écrit une ligne dans un journal local. Le journal
+   part ensuite sur GitHub (dossier logs/<appareil>/<jour>.log) pour être
+   relu avec `node tools/logs.mjs`.
+
+   Règles :
+   - aucune ligne n'est écrite sur chaque tap : les taps sont groupés par
+     10 s (sinon le journal devient illisible) ;
+   - la clé GitHub reste sur l'appareil, elle n'entre jamais dans la
+     sauvegarde exportée ni dans le journal ;
+   - un envoi échoué ne bloque rien : les lignes restent en attente et
+     repartent au prochain essai ;
+   - la synchro est ARRÊTÉE par défaut : sans clé, le journal vit en local.
+   ===================================================================== */
+var LOG_KEY='s2bh_log_v1', LOG_CFG_KEY='s2bh_log_cfg', LOG_DEV_KEY='s2bh_log_dev';
+var LOG_MAX=400, LOG_FILE_MAX=180000, LOG_TXT_MAX=110;
+var LOG_CFG={on:0,tok:'',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',dir:'logs',every:300};
+var LOG_BUF=[], LOG_DEV='';
+var LG={ok:0,try:0,busy:0,err:'',flush:0,tapN:0,tapMass:0,tapAt:0,boot:0};
+
+function lgStamp(){
+ var d=new Date(),z=function(n){return (n<10?'0':'')+n;};
+ return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());
+}
+function lgLine(e){return e.t+' ['+e.c+'] '+e.m+(e.d?' · '+e.d:'');}
+function lgAgo(t){
+ if(!t)return 'jamais';
+ var s=Math.max(0,Math.floor((Date.now()-t)/1000));
+ if(s<60)return 'il y a '+s+' s';
+ if(s<3600)return 'il y a '+Math.floor(s/60)+' min';
+ if(s<86400)return 'il y a '+Math.floor(s/3600)+' h';
+ return 'il y a '+Math.floor(s/86400)+' j';
+}
+function lgEsc(s){
+ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ----- Réglages (hors sauvegarde : la clé ne peut pas fuir dans un export) ----- */
+function lgLoadCfg(){
+ var raw=null,i;
+ try{raw=localStorage.getItem(LOG_CFG_KEY);}catch(e){raw=null;}
+ if(raw){
+  try{
+   var d=JSON.parse(raw)||{};
+   if(typeof d.tok==='string')LOG_CFG.tok=d.tok.replace(/\s+/g,'').slice(0,120);
+   if(typeof d.owner==='string'&&/^[A-Za-z0-9._-]{1,39}$/.test(d.owner))LOG_CFG.owner=d.owner;
+   if(typeof d.repo==='string'&&/^[A-Za-z0-9._-]{1,100}$/.test(d.repo))LOG_CFG.repo=d.repo;
+   if(typeof d.branch==='string'&&/^[A-Za-z0-9._\/-]{1,60}$/.test(d.branch))LOG_CFG.branch=d.branch;
+   if(typeof d.dir==='string')LOG_CFG.dir=(d.dir.replace(/^\/+|\/+$/g,'')||'logs').slice(0,40);
+   LOG_CFG.on=d.on?1:0;
+   LOG_CFG.every=Math.min(3600,Math.max(30,num(d.every,300)));
+  }catch(e){}
+ }
+ try{LOG_DEV=localStorage.getItem(LOG_DEV_KEY)||'';}catch(e){LOG_DEV='';}
+ if(!LOG_DEV){
+  LOG_DEV='d'+Math.random().toString(36).slice(2,7)+Date.now().toString(36).slice(-4);
+  try{localStorage.setItem(LOG_DEV_KEY,LOG_DEV);}catch(e){}
+ }
+}
+function lgSaveCfg(){
+ try{localStorage.setItem(LOG_CFG_KEY,JSON.stringify({on:LOG_CFG.on,tok:LOG_CFG.tok,owner:LOG_CFG.owner,repo:LOG_CFG.repo,branch:LOG_CFG.branch,dir:LOG_CFG.dir,every:LOG_CFG.every}));}catch(e){}
+}
+
+/* ----- Journal local ----- */
+function lgLoad(){
+ var raw=null;
+ try{raw=localStorage.getItem(LOG_KEY);}catch(e){raw=null;}
+ if(!raw)return;
+ try{
+  var d=JSON.parse(raw);
+  if(d&&d.b instanceof Array)LOG_BUF=d.b;
+ }catch(e){LOG_BUF=[];}
+ if(!(LOG_BUF instanceof Array))LOG_BUF=[];
+ if(LOG_BUF.length>LOG_MAX)LOG_BUF=LOG_BUF.slice(-LOG_MAX);
+}
+function lgPending(){
+ var a=[],i;
+ for(i=0;i<LOG_BUF.length;i++)if(!LOG_BUF[i].s)a.push(LOG_BUF[i]);
+ return a;
+}
+function lgPersist(force){
+ var now=Date.now();
+ if(!force&&now-LG.flush<4000)return;
+ LG.flush=now;
+ try{localStorage.setItem(LOG_KEY,JSON.stringify({b:LOG_BUF.slice(-LOG_MAX),v:1}));}catch(e){}
+}
+/* Une action = une ligne. Deux lignes identiques d'affilée sont comptées
+   au lieu d'être répétées : le journal reste court et lisible. */
+function lgEv(c,m,d){
+ c=String(c||'ev').slice(0,10);
+ m=String(m==null?'':m).replace(/[\r\n]+/g,' ').slice(0,LOG_TXT_MAX);
+ if(!m)return;
+ if(d!==undefined&&d!==null&&d!=='')d=String(d).replace(/[\r\n]+/g,' ').slice(0,160);
+ var last=LOG_BUF[LOG_BUF.length-1];
+ if(last&&last.c===c&&last.m===m&&(last.d||'')===(d||'')){
+  last.n=(last.n||1)+1;last.t=lgStamp();last.s=0;
+  return;
+ }
+ var e={t:lgStamp(),c:c,m:m,n:1,s:0};
+ if(d)e.d=d;
+ LOG_BUF.push(e);
+ if(LOG_BUF.length>LOG_MAX)LOG_BUF.splice(0,LOG_BUF.length-LOG_MAX);
+}
+
+function lgErr(where,msg){
+ lgEv('error',(where?where+' : ':'')+(msg||'erreur inconnue'));
+ lgPersist(1);
+ if(LOG_CFG.on&&LOG_CFG.tok&&Date.now()-LG.try>30000){
+  setTimeout(function(){lgSync();},1500);
+ }
+}
+
+/* ----- Taps : groupés, jamais un par ligne ----- */
+function lgTap(v){
+ var n=Date.now();
+ if(!LG.tapAt)LG.tapAt=n;
+ LG.tapN++;
+ LG.tapMass+=(isFinite(v)?v:0);
+ if(n-LG.tapAt>10000){
+  lgEv('tap','×'+LG.tapN+' taps','+'+fmt(LG.tapMass)+' masse');
+  LG.tapN=0;LG.tapMass=0;LG.tapAt=n;
+ }
+}
+
+/* ----- GitHub : lecture puis écriture d'un fichier ----- */
+function lgApi(p){
+ return 'https://api.github.com/repos/'+LOG_CFG.owner+'/'+LOG_CFG.repo+'/contents/'+p;
+}
+function lgB64ToStr(b){
+ var bin='',i,u;
+ b=String(b||'').replace(/[^A-Za-z0-9+/=]/g,'');
+ try{bin=atob(b);}catch(e){return '';}
+ if(typeof TextDecoder!=='undefined'){
+  try{
+   u=new Uint8Array(bin.length);
+   for(i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)&255;
+   return new TextDecoder('utf-8').decode(u);
+  }catch(e){}
+ }
+ return bin;
+}
+function lgStrToB64(s){
+ var bin='',i,out='';
+ s=String(s);
+ if(typeof TextEncoder!=='undefined'){
+  var u=new TextEncoder().encode(s);
+  for(i=0;i<u.length;i++)bin+=String.fromCharCode(u[i]);
+ }else{
+  bin=unescape(encodeURIComponent(s));
+ }
+ /* 8190 est un multiple de 3 : les tranches se recollent sans « = » au milieu */
+ for(i=0;i<bin.length;i+=8190)out+=btoa(bin.slice(i,i+8190));
+ return out;
+}
+function lgRead(path){
+ if(typeof fetch!=='function')return Promise.reject(new Error('pas de réseau'));
+ var h={'Authorization':'Bearer '+LOG_CFG.tok,Accept:'application/vnd.github+json'};
+ return fetch(lgApi(path)+'?ref='+encodeURIComponent(LOG_CFG.branch)+'&t='+Date.now(),{headers:h,cache:'no-store'}).then(function(r){
+  if(r.status===404)return {sha:null,text:''};
+  if(r.status===401||r.status===403)throw new Error('clé refusée ('+r.status+')');
+  if(!r.ok)throw new Error('lecture '+r.status);
+  return r.json().then(function(j){return {sha:(j&&j.sha)||null,text:j&&j.content?lgB64ToStr(j.content):''};});
+ });
+}
+function lgWrite(path,text,sha,msg){
+ var h={'Authorization':'Bearer '+LOG_CFG.tok,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+ var body={message:msg,content:lgStrToB64(text),branch:LOG_CFG.branch};
+ if(sha)body.sha=sha;
+ return fetch(lgApi(path),{method:'PUT',headers:h,body:JSON.stringify(body)}).then(function(r){
+  if(r.ok)return true;
+  return r.text().then(function(t){throw new Error('écriture '+r.status+(t?' · '+String(t).slice(0,70):''));});
+ });
+}
+function lgRace(p,ms){
+ return new Promise(function(res,rej){
+  var done=0,t=setTimeout(function(){if(done)return;done=1;rej(new Error('délai dépassé'));},ms||25000);
+  p.then(function(v){if(done)return;done=1;clearTimeout(t);res(v);},function(e){if(done)return;done=1;clearTimeout(t);rej(e);});
+ });
+}
+function lgDue(){return Date.now()-LG.ok>=LOG_CFG.every*1000;}
+function lgPath(day){
+ return LOG_CFG.dir+'/'+LOG_DEV+'/'+day+'.log';
+}
+/* Envoi : le fichier du jour est relu, complété, réécrit. Le journal ne
+   grandit pas sans fin : passé 180 Ko, les plus vieilles lignes tombent. */
+function lgSync(manual){
+ if(LG.busy)return Promise.resolve('busy');
+ if(!LOG_CFG.tok)return Promise.resolve('nokey');
+ if(navigator.onLine===false)return Promise.resolve('offline');
+ var pend=lgPending();
+ if(!pend.length)return Promise.resolve('empty');
+ var day=lgStamp().slice(0,10),path=lgPath(day),body='',i;
+ for(i=0;i<pend.length;i++){
+  body+=lgLine(pend[i])+(pend[i].n>1?'  ×'+pend[i].n:'')+'\n';
+ }
+ LG.busy=1;LG.try=Date.now();
+ var chain=lgRead(path).then(function(cur){
+  var txt=(cur.text||'')+body;
+  if(txt.length>LOG_FILE_MAX){
+   var cut=txt.length-LOG_FILE_MAX,nl=txt.indexOf('\n',cut);
+   txt=txt.slice(nl<0?cut:nl+1);
+  }
+  return lgWrite(path,txt,cur.sha,'journal '+LOG_DEV+' '+day);
+ }).then(function(){
+  for(i=0;i<pend.length;i++)pend[i].s=1;
+  LG.ok=Date.now();LG.err='';LG.busy=0;
+  lgPersist(1);
+  return 'ok';
+ });
+ /* un réseau qui ne répond pas ne doit pas bloquer l'envoi pour toujours */
+ return lgRace(chain,25000).then(function(v){return v;},function(err){
+  LG.busy=0;
+  LG.err=String(err&&err.message?err.message:err).slice(0,120);
+  lgPersist(1);
+  if(manual&&typeof toast==='function')toast('⚠️ Journal : envoi impossible · '+LG.err,1);
+  return 'fail';
+ });
+}
+
+/* ----- Réglages et lecteur ----- */
+function lgCopyText(txt){
+ var done=function(){if(typeof toast==='function')toast('📋 Journal copié',1);};
+ var fail=function(){
+  var t=document.createElement('textarea');
+  t.value=txt;t.style.position='fixed';t.style.left='-9999px';
+  document.body.appendChild(t);t.select();
+  try{document.execCommand('copy');done();}catch(e){if(typeof toast==='function')toast('Copie impossible');}
+  document.body.removeChild(t);
+ };
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(txt).then(done,fail);
+ }else fail();
+}
+function lgShow(mode){
+ var old=$('lgOver');
+ if(old&&old.parentNode)old.parentNode.removeChild(old);
+ var lines=[],i,e;
+ for(i=0;i<LOG_BUF.length;i++){
+  e=LOG_BUF[i];
+  if(mode==='err'&&e.c!=='error')continue;
+  lines.push(lgLine(e)+(e.n>1?'  ×'+e.n:''));
+ }
+ if(!lines.length)lines=['Aucune ligne'+(mode==='err'?' d\'erreur':'')+' pour le moment.'];
+ var d=document.createElement('div');
+ d.id='lgOver';
+ d.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(9,4,20,.96);display:flex;flex-direction:column;padding:12px;gap:8px;';
+ var t=document.createElement('textarea');
+ t.readOnly=true;t.value=lines.join('\n');
+ t.style.cssText='flex:1;width:100%;box-sizing:border-box;background:#120a26;color:#f4e6c8;border:1px solid #6a4fd0;border-radius:10px;padding:10px;font:12px/1.45 monospace;white-space:pre;';
+ var bar=document.createElement('div');
+ bar.style.cssText='display:flex;gap:8px;justify-content:center;';
+ bar.innerHTML='<div class="btn star" id="lgOverCopy">COPIER</div><div class="btn" id="lgOverClose">FERMER</div>';
+ d.appendChild(t);d.appendChild(bar);
+ document.body.appendChild(d);
+ $('lgOverClose').onclick=function(){if(d.parentNode)d.parentNode.removeChild(d);};
+ $('lgOverCopy').onclick=function(){lgCopyText(t.value);};
+}
+function lgAction(k){
+ if(k==='on'){
+  LOG_CFG.on=LOG_CFG.on?0:1;
+  lgSaveCfg();
+  if(LOG_CFG.on&&!LOG_CFG.tok)toast('Journal : colle ta clé GitHub puis ENREGISTRER',1);
+  else toast(LOG_CFG.on?'☁️ Journal : envoi automatique activé':'☁️ Journal : envoi arrêté',1);
+  render();return;
+ }
+ if(k==='cfg'){
+  var ti=$('lgTok'),ri=$('lgRepo'),ei=$('lgEvery');
+  var tv=ti?String(ti.value||'').replace(/\s+/g,''):'';
+  if(tv)LOG_CFG.tok=tv.slice(0,120);
+  if(ri){
+   var m=/^([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/.exec(String(ri.value||'').trim());
+   if(m){LOG_CFG.owner=m[1];LOG_CFG.repo=m[2];}
+  }
+  /* le champ se lit en minutes, la valeur interne est en secondes */
+  if(ei)LOG_CFG.every=Math.round(num(ei.value,5,1,60))*60;
+  lgSaveCfg();
+  toast(LOG_CFG.tok?'☁️ Réglages du journal enregistrés':'Aucune clé : envoi impossible',1);
+  if(LOG_CFG.tok&&LOG_CFG.on)lgSync(true);
+  render();return;
+ }
+ if(k==='notok'){LOG_CFG.tok='';LOG_CFG.on=0;lgSaveCfg();toast('Clé du journal effacée',1);render();return;}
+ if(k==='sync'){
+  if(!LOG_CFG.tok)return toast('Journal : aucune clé GitHub',1);
+  toast('☁️ Journal : envoi en cours…');
+  lgSync(true).then(function(st){
+   if(st==='ok')toast('☁️ Journal envoyé sur GitHub',1);
+   else if(st==='empty')toast('Journal : rien de neuf à envoyer');
+   else if(st==='offline')toast('Journal : pas de réseau');
+  });
+  return;
+ }
+ if(k==='copy'){
+  var all=[],i;
+  for(i=0;i<LOG_BUF.length;i++)all.push(lgLine(LOG_BUF[i])+(LOG_BUF[i].n>1?'  ×'+LOG_BUF[i].n:''));
+  lgCopyText(all.join('\n')||'Journal vide');
+  return;
+ }
+ if(k==='show'){lgShow('all');return;}
+ if(k==='err'){lgShow('err');return;}
+ if(k==='clear'){
+  LOG_BUF=[];LG.err='';LG.ok=0;LG.tapN=0;LG.tapMass=0;LG.tapAt=0;
+  lgPersist(1);
+  toast('Journal local effacé',1);render();return;
+ }
+}
+function logCard(){
+ var pend=lgPending().length,i,lastErr='';
+ for(i=LOG_BUF.length-1;i>=0;i--){
+  if(LOG_BUF[i].c==='error'){lastErr=lgLine(LOG_BUF[i]);break;}
+ }
+ var h='';
+ h+='<div class="card pc"><div class="ic">☁️</div><div class="tx"><b>Journal de bord <i>'+(LOG_CFG.on?(LOG_CFG.tok?'ENVOI ON':'CLÉ MANQUANTE'):'ENVOI OFF')+'</i></b><span>'+LOG_BUF.length+' ligne(s) en mémoire · '+pend+' en attente · dernier envoi '+lgAgo(LG.ok)+'. Appareil '+lgEsc(LOG_DEV)+'.</span></div><div class="btn'+(LOG_CFG.on?' star':'')+'" data-lg="on">'+(LOG_CFG.on?'ON':'OFF')+'</div></div>';
+ if(LG.err)h+='<div class="hint">Dernier refus : '+lgEsc(LG.err)+'</div>';
+ h+='<div class="card"><div class="tx"><b>Clé GitHub <i>'+(LOG_CFG.tok?'ENREGISTRÉE':'VIDE')+'</i></b><span>Clé fine-grained limitée à un dépôt, droit « Contents : Read and write ». Elle reste sur cet appareil, hors sauvegarde. Ne la partage pas.</span>'+
+  '<input id="lgRepo" class="qinput" type="text" value="'+lgEsc(LOG_CFG.owner+'/'+LOG_CFG.repo)+'" placeholder="propriétaire/dépôt">'+
+  '<input id="lgTok" class="qinput" type="password" autocomplete="off" spellcheck="false" value="" placeholder="'+(LOG_CFG.tok?'clé enregistrée · laisser vide pour garder':'coller la clé github_pat_…')+'">'+
+  '<input id="lgEvery" class="qinput" type="text" value="'+Math.round(LOG_CFG.every/60)+'" placeholder="envoi toutes les X minutes">'+
+  '<div class="hint">Envoi toutes les '+Math.round(LOG_CFG.every/60)+' min si des lignes attendent, et tout de suite après une erreur. Fichier : '+lgEsc(LOG_CFG.dir+'/'+LOG_DEV+'/AAAA-MM-JJ.log')+'</div>'+
+  '</div></div>';
+ h+='<div class="row2"><div class="btn star" data-lg="cfg">ENREGISTRER</div><div class="btn" data-lg="sync">ENVOYER</div></div>';
+ h+='<div class="row2"><div class="btn" data-lg="show">VOIR</div><div class="btn" data-lg="err">ERREURS</div></div>';
+ h+='<div class="row2"><div class="btn" data-lg="copy">COPIER</div><div class="btn" data-lg="notok">EFFACER LA CLÉ</div></div>';
+ if(lastErr)h+='<div class="card"><div class="ic">⚠️</div><div class="tx"><b>Dernière erreur</b><span>'+lgEsc(lastErr)+'</span></div></div>';
+ else h+='<div class="hint">Aucune erreur enregistrée depuis le démarrage.</div>';
+ h+='<div class="row2"><div class="btn red" data-lg="clear">EFFACER LE JOURNAL</div></div>';
+ return h;
+}
+
+/* ----- Démarrage et boucle ----- */
+function lgBoot(){
+ lgLoadCfg();lgLoad();
+ lgEv('boot','démarrage '+(window.S2BH_UPD&&window.S2BH_UPD.ver?window.S2BH_UPD.ver:'?'));
+ lgEv('boot','état',STAGES[S.maxStage||0].n+' · masse '+fmt(S.mass)+' · ✨ '+fmt(S.dust)+' · ◈ '+fmt(S.q)+' · ✦ '+(S.tokens||0));
+ if(lgPending().length)lgEv('boot',lgPending().length+' ligne(s) en attente d\'envoi');
+ lgPersist(1);
+}
+function lgInstall(){
+ window.addEventListener('error',function(e){
+  if(!e||!e.message)return;   /* les ressources externes en 401 ne comptent pas */
+  /* bruit du navigateur : ce n'est pas une erreur du jeu */
+  if(/resizeobserver|script error\./i.test(e.message))return;
+  var f=e.filename?String(e.filename).split('/').pop():'';
+  lgErr('script',e.message+(f?' ('+f+':'+(e.lineno||0)+')':''));
+ },true);
+ window.addEventListener('unhandledrejection',function(e){
+  var r=e&&e.reason;
+  lgErr('promesse',r&&r.message?r.message:String(r||'rejet inconnu'));
+ });
+ window.addEventListener('offline',function(){lgEv('net','hors ligne');lgPersist(1);});
+ window.addEventListener('online',function(){lgEv('net','réseau revenu');if(LOG_CFG.on&&LOG_CFG.tok)lgSync();});
+ window.addEventListener('pagehide',function(){lgPersist(1);});
+ document.addEventListener('visibilitychange',function(){
+  if(document.hidden){lgPersist(1);return;}
+  if(LOG_CFG.on&&LOG_CFG.tok&&lgDue()&&lgPending().length)lgSync();
+ });
+}
+function lgTick(){
+ var n=Date.now();
+ if(LG.tapN>0&&n-LG.tapAt>10000){
+  lgEv('tap','×'+LG.tapN+' taps','+'+fmt(LG.tapMass)+' masse');
+  LG.tapN=0;LG.tapMass=0;LG.tapAt=n;
+ }
+ if(n-LG.flush>5000)lgPersist();
+ if(LOG_CFG.on&&LOG_CFG.tok&&lgDue()&&lgPending().length)lgSync();
+}
+try{lgBoot();lgInstall();}catch(e){}
+
 
 /* ===== IMPLOSION : effondrement puis détonation =====
    Deux temps très lisibles :
@@ -4919,6 +5289,7 @@ var killed=false,saveFail=false;
 function saveFailOnce(){
  if(saveFail)return;
  saveFail=true;
+ lgErr('sauvegarde','écriture locale refusée (stockage plein ou bloqué)');
  setTimeout(function(){toast('⚠️ Sauvegarde impossible : stockage plein ou bloqué',1);},0);
 }
 function save(){
@@ -5404,6 +5775,7 @@ function tap(e){
  if(MG.ph===2&&MG.run==='storm')MG.taps++;
  if(c){vib(15);pulse=1;}
  gain(v);if(v>(S.btap||0))S.btap=v;pulse=1;burst(c?10:4,c?'#ffe14a':'#ffd9a0');
+ lgTap(v);
  floatTxt('+'+fmt(v),c,x,y);
  /* chaque tap sur le trou noir chauffe la singularité */
  heat=Math.min(100,heat+BAL.heatPerTap*(1-Math.min(0.8,0.08*dl('dHeat')+pkSum('hTap')))+S.maxStage*BAL.heatStage);
@@ -5667,6 +6039,7 @@ function render(){
   h+='<div class="row2"><div class="btn" id="setExport">EXPORTER</div><div class="btn" id="setImport">IMPORTER</div></div>';
   h+='<div class="hint">EXPORTER copie la sauvegarde dans le presse-papier. IMPORTER demande un code : idéal pour changer d\'appareil.</div>';
   h+='<div class="card"><div class="ic">🌙</div><div class="tx"><b>Palette nuit profonde</b><span>Couleurs moins saturées, plus reposantes pour les longues sessions.</span></div><div class="'+bcls('pal')+'" data-opt="pal">'+btxt('pal')+'</div></div>';
+  h+=logCard();
   h+=sect('Journal','15 derniers événements');
   if(!(S.log||[]).length)h+='<div class="hint">Rien pour le moment : les événements importants s\'inscrivent ici.</div>';
   (S.log||[]).forEach(function(m){h+='<div class="card"><div class="tx"><span>'+m+'</span></div></div>';});
@@ -5771,6 +6144,7 @@ function buy(cur,id,nb,quiet){
  else{S.mass-=q.cost;S.ups[id]=l+q.n;if(MG.ph===2&&MG.run==='storm')MG.total=Math.max(0,MG.total-q.cost);}
  lastBuyKey=bk;lastBuyAt=bn;
  if(quiet)return q.n;
+ lgEv('achat',(u.n||id)+' niv.'+(l+q.n)+' · '+cur,'−'+fmt(q.cost));
  vib(10);render();save();
  return q.n;
 }
@@ -5854,6 +6228,7 @@ function useSkill(id){
   var tl=document.querySelectorAll('.tab'),j;
   for(j=0;j<tl.length;j++)tl[j].className='tab'+(tl[j].getAttribute('data-t')==='up'?' on':'');
  }
+ lgEv('skill',id);
  render();save();
 }
 function qeEnd(){
@@ -5880,6 +6255,7 @@ function implode(forced){
  var g=dustGain();
  boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
  S.dust+=g;S.imp++;
+ lgEv('prestige',forced?'implosion forcée':'implosion','+'+fmt(g)+' ✨ · masse '+fmt(S.mass));
  S.mass=cosmStart();S.record=S.mass;S.ups={};
  rocks=[];combo=0;comboT=0;boostT=0;lastSt=0;worldR=1;zoom=1;zoomTarget=1;starEnt=null;starTimer=starDelaySec();bossEnt=null;
  absorbP=[];galAnim=null;galP=[];galFade=0;galExit=0;neutT=0;blueGlow=0;
@@ -5902,6 +6278,7 @@ function cosmicCollapse(){
  var g=cosmGain();
  if(g<=0)return;
  var sg=shardGain();
+ lgEv('prestige','effondrement cosmique','+'+g+' ✦ · +'+sg+' ✴️ · cosm '+(S.cosm+1));
  S.tokens+=g;S.shards+=sg;S.cosm++;
  if(S.cosm>S.cosmBest)S.cosmBest=S.cosm;
  boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
@@ -6136,6 +6513,7 @@ function checkSave(){
   ok=!!d&&typeof d==='object'&&isFinite(d.mass)&&d.mass>0;
   msg=Math.round(raw.length/1024)+' Ko · masse '+fmt(d.mass||0)+(d.sv?' · format '+d.sv:'');
  }catch(e){msg='contenu illisible';}
+ lgEv('save',ok?'sauvegarde saine':'sauvegarde abîmée',msg);
  toast(ok?('✅ Sauvegarde saine : '+msg):('❌ Sauvegarde abîmée : '+msg),1);
 }
 
@@ -6216,6 +6594,7 @@ document.addEventListener('click',function(e){
  if(b.getAttribute('data-arena')){arenaStart();return;}
  if(b.getAttribute('data-mktbuy')){mktBuy(parseInt(b.getAttribute('data-mktbuy'),10));return;}
  if(b.getAttribute('data-mktreroll')){mktReroll();return;}
+ if(b.getAttribute('data-lg')){lgAction(b.getAttribute('data-lg'));return;}
  if(b.getAttribute('data-fuse')){fragFuse();return;}
  if(b.getAttribute('data-fragbuy')){fragBuy();return;}
  if(b.getAttribute('data-alt')){artAltBuy();return;}
@@ -6609,6 +6988,7 @@ function tick(now){
   artTick(dt);
   arnTick(dt);
   mktTick();
+  lgTick();
  }
 
  /* rayonnement : une part de la masse perdue devient des quanta ◈ */
