@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.7.2',sha:'5671923bbdac404448d1346d2039a4448bf183ca7536c76a56ee0049c84c8fc5',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.8.0',sha:'91b40937a4b1b14c391e4345b5e212c0139525631faac4348e45684f10aaa1de',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -410,6 +410,12 @@ var BAL={
  dtCost:2, dtDur:22, dtLoss:0.7, dtGain:1.35,
  /* Sonde gravitationnelle : attire tout de suite un corps errant. */
  sondeCost:1,
+ /* Nouvelles compétences à antimatière : stase, miroir, invocation. */
+ staseCost:2, staseDur:3.5, miroirCost:2, invokeCost:3, invokeCd:60,
+ /* Écho de boss : un fantôme à moitié puissance arrive 20 s après un boss. */
+ echoDelay:20, echoMul:0.5,
+ /* Marché noir : 1 jeton ✦ contre de la poussière ✨. */
+ marketRate:25,
  /* --- Modules permanents achetés en éclats (onglet Prestige) --- */
  modAuto:0.04, modTap:0.04, modObj:0.05, modCrit:0.015,
  modStage:0.003, modLoss:0.03, modSkill:0.10, modQo:0.10, modEcho:0.02,
@@ -957,11 +963,12 @@ function sanitize(d){
   s.tPlay=num(d.tPlay,0,0,1e12);
   s.ct=(d.ct&&typeof d.ct==='object'&&d.ct.r&&d.ct.r.length===3)?d.ct:null;
   s.ach=(d.ach&&typeof d.ach==='object')?d.ach:{};
-  s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1,hud:1},(d.opt&&typeof d.opt==='object')?d.opt:{});
+  s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1,hud:1,pal:0},(d.opt&&typeof d.opt==='object')?d.opt:{});
   s.opt.ntf=Math.round(num(s.opt.ntf,2,0,2));
   s.opt.parts=Math.round(num(s.opt.parts,2,0,2));
   s.opt.panel=s.opt.panel?1:0;
   s.opt.hud=Math.round(num(s.opt.hud,1,0,2));
+  s.opt.pal=s.opt.pal?1:0;
   return s;
 }
 function loadSave(){
@@ -1245,6 +1252,8 @@ var boostT=0;
 /* ----- Éclipse gravitationnelle, harmonique, laser de quasar, naissance ----- */
 var eclT=0,eclWait=BAL.eclipseDelay*0.75,harm=0,lastTapAt=0;
 var laserVis=0,bhBirth=null;
+/* ----- Lot 3 : stase, miroir, écho de boss, zoom d'événement ----- */
+var staseT=0,mirrorN=0,echoT=0,evtZoom=0,invokeAt=0;
 /* ----- Compétences à antimatière ----- */
 var qo=null,qoFlash=0,decoFx=null,spinTrailQ=0;
 /* ----- Buff neutronique, aura bleue et absorption en spirale ----- */
@@ -1364,6 +1373,10 @@ function drawBG(t){
  warp*=0.965;if(warp<0.01)warp=0;
 }
 function drawDiskHalf(cx,cy,r,st,col,front){
+ /* dérive lente de teinte : le disque ne reste jamais exactement de la même
+    couleur, même quand le palier ne bouge pas */
+ var drift=6*Math.sin(performance.now()/50000);
+ col=[col[0]+drift,col[1],col[2]];
  var tilt=0.3,sc=1+st.d*0.25;
  /* shrink + alpha : le disque se rétracte et s'éteint au lieu de disparaître */
  var shrink=1-diskSuction*0.30;
@@ -1984,6 +1997,29 @@ function drawHole(r,st,col){
  ctx.lineWidth=Math.max(1,r*(0.016+0.003*Math.min(24,si)));
  ctx.strokeStyle='rgba(255,252,240,'+(0.55+0.22*Math.sin(now/420)).toFixed(3)+')';
  ctx.shadowColor=H(hue,100,85,1);ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+ /* horizon couturé : une marque par effondrement cosmique, six au plus */
+ var stitchN=Math.min(6,S.cosm||0);
+ if(stitchN>0){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(var ci=0;ci<stitchN;ci++){
+   var cca=ci/stitchN*6.283+0.4;
+   ctx.beginPath();ctx.arc(cx,cy,r*1.06,cca-0.16,cca+0.16);
+   ctx.lineWidth=Math.max(1.4,r*0.05);
+   ctx.strokeStyle='rgba(200,170,255,0.65)';ctx.stroke();
+  }
+  ctx.restore();
+ }
+ /* ambiance par palier : braises dorées au début, cristaux violets ensuite */
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ var ambH=si<10?44:280,ai;
+ for(ai=0;ai<10;ai++){
+  var aa=now*0.00012*(1+ai*0.07)+ai*0.628;
+  var ad=r*(1.6+((ai*37)%40)/20);
+  var ax=cx+Math.cos(aa)*ad,ay=cy+Math.sin(aa)*ad*0.7;
+  ctx.fillStyle=H(ambH,100,82,(0.16+0.10*Math.sin(now/700+ai)).toFixed(3));
+  ctx.beginPath();ctx.arc(ax,ay,Math.max(1,r*0.022),0,6.283);ctx.fill();
+ }
+ ctx.restore();
  /* lentille gravitationnelle : la lumière du fond se courbe au-dessus de
     l'horizon et forme un croissant fin, la vraie signature d'un trou noir */
  ctx.save();ctx.globalCompositeOperation='lighter';
@@ -2547,20 +2583,27 @@ function bodyDelaySec(){
    n'apparaît qu'à partir d'une masse de quasar (1e8) et la galaxie naine
    uniquement une fois les paliers galaxie atteints (1e19). */
 function pickBodyType(){
- var canBh=S.mass>=BAL.mergeMass;
- var canGal=S.mass>=BAL.galMass;
- var w=10,r;
- if(canBh)w+=8;
- if(canGal)w+=7;
- if(canBh)w+=5;
- r=Math.random()*w;
- if(r<10)return 'star';
- if(canBh&&r<18)return 'bh';
- if(canBh&&r<23)return 'mag';
- if(canGal)return 'gal';
- return 'star';
+ var canBh=S.mass>=BAL.mergeMass,canGal=S.mass>=BAL.galMass;
+ /* Le catalogue complet : sept familles de base, deux réservées aux gros
+   paliers. Les poids sont dans le tableau, donc faciles à régler. */
+ var pool=['star','star','wd','comet','proto','gas','planet','twins'];
+ if(canBh)pool.push('bh','bh','mag','swarm');
+ if(canGal)pool.push('gal','gal');
+ return pool[Math.floor(Math.random()*pool.length)];
 }
-function bodyR(b){var m=Math.min(W,H_);return b.type==='gal'?m*0.13:(b.type==='bh'?m*0.055:(b.type==='mag'?m*0.042:m*0.034));}
+function bodyR(b){var m=Math.min(W,H_);
+ if(b.type==='gal')return m*0.13;
+ if(b.type==='bh')return m*0.055;
+ if(b.type==='mag')return m*0.042;
+ if(b.type==='gas')return m*0.070;
+ if(b.type==='planet')return m*0.045;
+ if(b.type==='swarm')return m*0.020;
+ if(b.type==='twins')return m*0.030;
+ if(b.type==='proto')return m*0.034*(0.55+0.75*(b.u||0));
+ if(b.type==='comet')return m*0.030;
+ if(b.type==='wd')return m*0.026;
+ return m*0.034;
+}
 /* ===== MODÈLES DE TROU NOIR =====
    Trois silhouettes franchement différentes pour ne plus confondre les
    horizons à l'écran :
@@ -2627,16 +2670,23 @@ function drawDwarfCore(x,y,R,t){
  ng.addColorStop(0.52,'rgba(255,196,120,0.55)');
  ng.addColorStop(1,'rgba(255,150,90,0)');
  ctx.fillStyle=ng;ctx.beginPath();ctx.arc(0,0,R*1.5,0,6.283);ctx.fill();
- for(i=0;i<2;i++){
-  var base=i*3.1416+t*0.0006;
+ /* deux paires de bras qui tournent en sens inverse : la galaxie naine
+    bouge vraiment au lieu d'être une image fixe */
+ for(i=0;i<4;i++){
+  var dir=i<2?1:-1,base=(i%2)*3.1416+dir*t*0.0006;
   ctx.beginPath();
   for(j=0;j<=14;j++){
-   var u=j/14,a=base+u*2.4,rr=R*(0.5+u*2.4);
+   var u=j/14,a=base+dir*u*2.4,rr=R*(0.5+u*2.4);
    var px=Math.cos(a)*rr,py=Math.sin(a)*rr*0.62;
    if(j)ctx.lineTo(px,py);else ctx.moveTo(px,py);
   }
-  ctx.lineWidth=Math.max(1,R*0.18);ctx.strokeStyle='rgba(255,226,170,0.35)';ctx.stroke();
+  ctx.lineWidth=Math.max(1,R*0.18);
+  ctx.strokeStyle=i<2?'rgba(255,226,170,0.38)':'rgba(255,190,230,0.26)';
+  ctx.stroke();
  }
+ /* halo de noyau qui pulse */
+ ctx.beginPath();ctx.arc(0,0,R*(2.0+0.12*Math.sin(t/420)),0,6.283);
+ ctx.lineWidth=Math.max(1.5,R*0.10);ctx.strokeStyle='rgba(255,210,150,0.30)';ctx.stroke();
  ctx.restore();
 }
 
@@ -2697,6 +2747,100 @@ function drawMagCore(x,y,R,t,spin){
  ctx.restore();
 }
 
+/* ===== Naine blanche : petite, rapide, à taper vite ===== */
+function drawWhiteDwarf(x,y,R,t){
+ var g=ctx.createRadialGradient(x-R*0.25,y-R*0.3,R*0.05,x,y,R*1.6);
+ g.addColorStop(0,'#ffffff');g.addColorStop(0.4,'#dff3ff');g.addColorStop(1,'rgba(120,190,255,0.15)');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();
+ ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.beginPath();ctx.arc(x,y,R*1.7+2*Math.sin(t/200),0,6.283);
+ ctx.lineWidth=2;ctx.strokeStyle='rgba(150,220,255,0.5)';ctx.stroke();
+ ctx.restore();
+}
+/* ===== Comète glacée : noyau + chevelure opposée au mouvement ===== */
+function drawComet(x,y,R,t,ang){
+ ctx.save();ctx.translate(x,y);ctx.rotate(ang||0);ctx.globalCompositeOperation='lighter';
+ var tg=ctx.createLinearGradient(0,0,R*7,0);
+ tg.addColorStop(0,'rgba(210,245,255,0.85)');tg.addColorStop(0.4,'rgba(150,220,255,0.30)');tg.addColorStop(1,'rgba(120,190,255,0)');
+ ctx.fillStyle=tg;ctx.beginPath();ctx.moveTo(0,-R*0.7);ctx.lineTo(R*7,-R*0.18);ctx.lineTo(R*7,R*0.18);ctx.lineTo(0,R*0.7);ctx.closePath();ctx.fill();
+ ctx.globalCompositeOperation='source-over';
+ var g=ctx.createRadialGradient(-R*0.3,-R*0.3,R*0.1,0,0,R*1.3);
+ g.addColorStop(0,'#ffffff');g.addColorStop(0.45,'#dff4ff');g.addColorStop(1,'#5fa8e0');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
+ ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+ ctx.restore();
+}
+/* ===== Proto-étoile : grossit pendant l'orbite ===== */
+function drawProto(x,y,R,t,u){
+ var i;
+ ctx.save();ctx.translate(x,y);
+ ctx.globalCompositeOperation='lighter';
+ for(i=0;i<7;i++){
+  var a=t*0.0012+i*0.9,rr=R*(1.3+0.5*Math.sin(t/300+i));
+  ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr*0.8,R*0.30,0,6.283);
+  ctx.fillStyle='rgba(255,190,120,0.35)';ctx.fill();
+ }
+ ctx.globalCompositeOperation='source-over';
+ var g=ctx.createRadialGradient(-R*0.3,-R*0.3,R*0.05,0,0,R*1.4);
+ g.addColorStop(0,'#fff8e8');g.addColorStop(0.4,'#ffc880');g.addColorStop(1,'#c0501a');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
+ ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+ ctx.beginPath();ctx.ellipse(0,0,R*1.8,R*0.5,-0.3,0,6.283);
+ ctx.lineWidth=Math.max(1.5,R*0.2);ctx.strokeStyle='rgba(255,200,140,0.45)';ctx.stroke();
+ ctx.restore();
+}
+/* ===== Nuage de gaz : translucide, se dissipe en six taps ===== */
+function drawGasCloud(x,y,R,t,b){
+ var i;
+ ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
+ for(i=0;i<9;i++){
+  var a=i*2.4+t*0.0004,rr=R*(0.5+0.55*Math.sin(i*1.7+t/900));
+  var px=Math.cos(a)*rr,py=Math.sin(a)*rr*0.75;
+  var g=ctx.createRadialGradient(px,py,0,px,py,R*0.7);
+  g.addColorStop(0,'rgba(186,150,255,0.30)');g.addColorStop(1,'rgba(120,80,220,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,R*0.7,0,6.283);ctx.fill();
+ }
+ ctx.restore();
+ var left=Math.max(0,6-(b.hits||0));
+ ctx.beginPath();ctx.arc(x,y,R*1.5,0,6.283);
+ ctx.setLineDash([4,6]);ctx.lineWidth=2;ctx.strokeStyle='rgba(200,170,255,0.65)';ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#d9c2ff';ctx.font='bold 11px Trebuchet MS';ctx.textAlign='center';
+ ctx.fillText(left+' taps',x,y+R*1.5+14);ctx.textAlign='start';
+}
+/* ===== Essaim : cinq mini-trous noirs autour d'un point ===== */
+function drawSwarm(x,y,R,t,b){
+ var left=(b.left===undefined?5:b.left),i;
+ for(i=0;i<5;i++){
+  var a=i/5*6.283+t*0.0006,rr=R*1.9;
+  var px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr*0.8;
+  var dead=i>=left;
+  ctx.beginPath();ctx.arc(px,py,R*(dead?0.35:1),0,6.283);
+  ctx.fillStyle=dead?'#2a1a44':'#000';ctx.fill();
+  ctx.lineWidth=1.6;ctx.strokeStyle=dead?'rgba(120,100,160,0.4)':'rgba(255,246,230,0.9)';ctx.stroke();
+ }
+}
+/* ===== Planète errante : passage unique, très rapide ===== */
+function drawPlanet(x,y,R,t){
+ var g=ctx.createRadialGradient(x-R*0.35,y-R*0.4,R*0.1,x,y,R*1.15);
+ g.addColorStop(0,'#dff6ff');g.addColorStop(0.45,'#5fd0a0');g.addColorStop(1,'#155c48');
+ ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,6.283);ctx.fill();
+ ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+ ctx.beginPath();ctx.ellipse(x,y,R*1.6,R*0.42,-0.35,0,6.283);
+ ctx.lineWidth=2.4;ctx.strokeStyle='rgba(150,235,210,0.55)';ctx.stroke();
+}
+/* ===== Trous jumeaux : deux horizons reliés par un fil ===== */
+function drawTwins(x,y,R,t){
+ var d=R*1.9,i;
+ for(i=-1;i<=1;i+=2){
+  var px=x+i*d,py=y;
+  ctx.beginPath();ctx.arc(px,py,R*0.7,0,6.283);ctx.fillStyle='#000';ctx.fill();
+  ctx.lineWidth=1.8;ctx.strokeStyle='rgba(255,246,230,0.9)';ctx.stroke();
+ }
+ ctx.beginPath();ctx.moveTo(x-d,y);ctx.lineTo(x+d,y);
+ ctx.lineWidth=Math.max(2,R*0.35);ctx.strokeStyle='rgba(200,170,255,'+(0.35+0.25*Math.sin(t/200)).toFixed(2)+')';ctx.stroke();
+}
+
 function spawnBody(){
  var type=pickBodyType(),m=Math.min(W,H_);
  /* apparition toujours loin de l'horizon : on part du bord du cadre, jamais
@@ -2704,14 +2848,29 @@ function spawnBody(){
  /* rayon d'apparition borné par le cadre : le corps reste visible et tappable */
  var rmax=Math.min(W*0.42,H_*0.44);
  var r0=Math.max(screenR()+m*0.14,rmax*(0.80+Math.random()*0.20));
- bodyEnt={type:type,a:Math.random()*6.283,r:r0,r0:r0,u:0,dur:12+Math.random()*4,
-  orb:0.80+Math.random()*0.55,wob:5+Math.random()*7,ph:Math.random()*6.283,
+ /* chaque famille a sa vitesse, sa durée et sa teinte */
+ var dur=12+Math.random()*4,orb=0.80+Math.random()*0.55,h=305;
+ if(type==='star'){h=205;}
+ if(type==='bh'){h=282;}
+ if(type==='mag'){h=264;evtZoom=0.08;}
+ if(type==='wd'){dur=9;orb=1.50;h=205;}
+ if(type==='comet'){dur=14;orb=0.90;h=192;}
+ if(type==='proto'){dur=16;orb=0.50;h=30;}
+ if(type==='gas'){dur=14;orb=0.35;h=270;}
+ if(type==='swarm'){dur=13;orb=0.70;h=270;}
+ if(type==='planet'){dur=6;orb=1.25;h=160;}
+ if(type==='twins'){dur=12;orb=0.80;h=270;}
+ bodyEnt={type:type,a:Math.random()*6.283,r:r0,r0:r0,u:0,dur:dur,
+  orb:orb,wob:5+Math.random()*7,ph:Math.random()*6.283,
   spin:Math.random()*6.283,
-  x:W/2,y:H_/2,h:type==='star'?205:(type==='bh'?282:(type==='mag'?264:305))};
+  x:W/2,y:H_/2,h:h,left:type==='swarm'?5:0,hits:0,taps:0,tapT:0,twinOk:0};
  /* position orbitale calculée dès l'apparition : sinon le corps s'affiche
     une image au centre avant de partir sur son orbite */
  var bsp=orbitXY(bodyEnt,0.82);bodyEnt.x=bsp.x;bodyEnt.y=bsp.y;
-   toast('🌀 '+(type==='star'?'Une étoile vagabonde':(type==='bh'?'Un trou noir errant va fusionner':(type==='mag'?'Un magnétar crépite':'Une galaxie naine va se désintégrer')))+' — tape-la pour doubler le gain',1);
+ var names={star:'Une étoile vagabonde',bh:'Un trou noir errant va fusionner',mag:'Un magnétar crépite',gal:'Une galaxie naine va se désintégrer',
+  wd:'Une naine blanche file',comet:'Une comète glacée passe',proto:'Une proto-étoile grossit',gas:'Un nuage de gaz dérive',
+  swarm:'Un essaim de mini-trous noirs',planet:'Une planète errante fonce',twins:'Deux trous jumeaux apparaissent'};
+ toast('🌀 '+(names[type]||'Un corps approche')+' — tape-le pour doubler le gain',1);
 }
 function absorbBody(manual){
  var b=bodyEnt;if(!b)return;
@@ -2720,6 +2879,21 @@ function absorbBody(manual){
  if(b.type==='star'){
   rew=prod*45;neutT=12;blueGlow=2.4;spawnAbsorb(b.x,b.y,50,200);
   txt='Étoile désintégrée';
+ }else if(b.type==='wd'){
+  rew=prod*30;spawnAbsorb(b.x,b.y,30,205);txt='Naine blanche capturée';
+ }else if(b.type==='comet'){
+  /* la comète gèle l'instabilité : la barre retombe d'un coup */
+  rew=prod*90;heat=0;heatCool=0;heatCd=0;spawnAbsorb(b.x,b.y,40,190);txt='Comète glacée absorbée · instabilité gelée';
+ }else if(b.type==='proto'){
+  rew=prod*140*(0.6+0.6*(b.u||0));spawnAbsorb(b.x,b.y,50,30);txt='Proto-étoile absorbée';
+ }else if(b.type==='gas'){
+  rew=prod*25;dg=1+(Math.random()<0.4?1:0);S.dust+=dg;spawnAbsorb(b.x,b.y,30,270);txt='Nuage de gaz condensé';
+ }else if(b.type==='swarm'){
+  rew=prod*260*evtMul();spawnAbsorb(b.x,b.y,90,270);burstAt(40,'#c9a6ff',b.x,b.y);txt='Essaim anéanti';
+ }else if(b.type==='planet'){
+  rew=prod*400*evtMul();spawnAbsorb(b.x,b.y,60,160);txt='Planète errante capturée';
+ }else if(b.type==='twins'){
+  rew=prod*(b.twinOk?350:60)*evtMul();spawnAbsorb(b.x,b.y,70,270);txt=b.twinOk?'Trous jumeaux liés':'Trou jumeau isolé';
  }else if(b.type==='mag'){
   /* magnétar : champ magnétique instable, frappe temporaire violentée */
   rew=prod*180*evtMul();blueGlow=1.8;neutT=Math.max(neutT,6);
@@ -2750,6 +2924,49 @@ function absorbBody(manual){
  vib(manual?[30,20,40]:[20,30]);
  render();save();
 }
+/* Tap sur un corps : chaque famille a sa règle. Renvoie true si le tap a été
+   consommé par le corps (le tap principal ne rapporte alors rien). */
+function bodyTap(x,y){
+ var b=bodyEnt;if(!b)return false;
+ var R=bodyR(b),now=performance.now();
+ if(b.type==='twins'){
+  var d=R*1.9;
+  var hit=Math.hypot(x-(b.x-d),y-b.y)<R*1.3||Math.hypot(x-(b.x+d),y-b.y)<R*1.3;
+  if(!hit)return false;
+  if(b.tapT&&now-b.tapT<1200)b.twinOk=1;
+  b.tapT=now;b.taps=(b.taps||0)+1;
+  burstAt(8,'#c9a6ff',x,y);
+  if(b.twinOk)absorbBody(true);
+  return true;
+ }
+ if(Math.hypot(x-b.x,y-b.y)>=R+22)return false;
+ if(b.type==='gas'){
+  b.hits=(b.hits||0)+1;
+  burstAt(10,'#b69cff',x,y);floatTxt(b.hits+'/6',false,x,y);
+  if(b.hits>=6)absorbBody(true);
+  return true;
+ }
+ if(b.type==='swarm'){
+  if(b.left===undefined)b.left=5;
+  if(b.left>0){b.left--;burstAt(10,'#c9a6ff',x,y);floatTxt('−1',true,x,y);if(b.left<=0)absorbBody(true);}
+  return true;
+ }
+ absorbBody(true);
+ return true;
+}
+/* Fin de course : les corps rapides filent sans rien donner s'ils ne sont pas
+   touchés ; les autres sont absorbés automatiquement. */
+function bodyEscapeOrAbsorb(){
+ var b=bodyEnt;if(!b)return;
+ var fast=(b.type==='wd'||b.type==='planet'||b.type==='twins'||b.type==='swarm');
+ if(fast){
+  var names={wd:'La naine blanche',planet:'La planète',twins:'Les jumeaux',swarm:'L\'essaim'};
+  bodyEnt=null;bodyTimer=bodyDelaySec();
+  toast('💨 '+(names[b.type]||'Le corps')+' s\'est échappé — tape plus vite');
+  return;
+ }
+ absorbBody(false);
+}
 function drawBody(t){
  var b=bodyEnt;if(!b)return;
  var R=bodyR(b),x=b.x,y=b.y,i;
@@ -2758,6 +2975,18 @@ function drawBody(t){
  var dh=ctx.createRadialGradient(x,y,R*0.6,x,y,R*2.8);
  dh.addColorStop(0,'rgba(5,1,13,0.62)');dh.addColorStop(1,'rgba(5,1,13,0)');
  ctx.fillStyle=dh;ctx.beginPath();ctx.arc(x,y,R*2.8,0,6.283);ctx.fill();
+ /* ombre du corps sur le disque : elle tourne avec lui */
+ var shx=W/2+(x-W/2)*0.55,shy=H_/2+(y-H_/2)*0.42;
+ ctx.fillStyle='rgba(0,0,0,0.26)';
+ ctx.beginPath();ctx.ellipse(shx,shy,R*0.85,R*0.34,0,0,6.283);ctx.fill();
+ /* éclat de lentille quand le corps passe derrière l'horizon */
+ if(b.r<screenR()*1.55){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  var la=Math.atan2(y-H_/2,x-W/2);
+  ctx.beginPath();ctx.arc(W/2,H_/2,screenR()*1.05,la-0.28,la+0.28);
+  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,246,220,0.55)';ctx.stroke();
+  ctx.restore();
+ }
   if(b.type==='gal'){
   /* galaxie naine : un noyau lumineux et des bras, PAS un horizon noir */
   var sz=Math.round(R*1.7*DPR),key='body'+sz;
@@ -2774,6 +3003,20 @@ function drawBody(t){
   drawErrHole(x,y,R,b.h,t,b.spin);
  }else if(b.type==='mag'){
   drawMagCore(x,y,R,t,b.spin);
+ }else if(b.type==='wd'){
+  drawWhiteDwarf(x,y,R,t);
+ }else if(b.type==='comet'){
+  drawComet(x,y,R,t,Math.atan2(-Math.sin(b.a),-Math.cos(b.a)*0.82));
+ }else if(b.type==='proto'){
+  drawProto(x,y,R,t,b.u);
+ }else if(b.type==='gas'){
+  drawGasCloud(x,y,R,t,b);
+ }else if(b.type==='swarm'){
+  drawSwarm(x,y,R,t,b);
+ }else if(b.type==='planet'){
+  drawPlanet(x,y,R,t);
+ }else if(b.type==='twins'){
+  drawTwins(x,y,R,t,b);
  }else{
   /* étoile vagabonde : couronne pulsante, aucun anneau d'horizon */
   ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
@@ -3012,6 +3255,8 @@ function drawBoss(){
  var b=bossEnt;if(!b)return;
  var R=b.r,x=b.x,y=b.y,i,t=performance.now();
  ctx.save();
+ /* écho de boss : un fantôme pâle, à moitié puissance */
+ if(b.ghost)ctx.globalAlpha=0.62;
  /* halo rose pulsant */
  var g=ctx.createRadialGradient(x,y,R*0.5,x,y,R*3.4);
  g.addColorStop(0,'rgba(255,120,180,0.34)');g.addColorStop(1,'rgba(120,30,90,0)');
@@ -3037,6 +3282,9 @@ function drawBoss(){
   ctx.lineWidth=Math.max(2,R*(0.22-i*0.06));
   ctx.strokeStyle=i?'rgba(196,138,255,0.55)':'rgba(255,150,196,0.9)';ctx.stroke();
  }
+ /* troisième anneau vu de dessus : le boss a deux disques, pas un */
+ ctx.beginPath();ctx.arc(0,0,R*1.35,0,6.283);
+ ctx.lineWidth=Math.max(1.4,R*0.08);ctx.strokeStyle='rgba(150,220,255,0.55)';ctx.stroke();
  ctx.restore();
  /* faisceaux polaires magenta */
  ctx.save();ctx.translate(x,y);ctx.globalCompositeOperation='lighter';
@@ -3072,6 +3320,16 @@ function drawBoss(){
  ctx.fillText(Math.max(0,Math.ceil(BAL.bossLife-b.t))+' s · '+fmt(Math.max(0,b.hp))+' · +'+(1+Math.floor((b.st||0)/8))+' ◈',x,by+bh+11);
  ctx.textAlign='start';
 }
+/* Écho de boss : le fantôme reprend le dernier palier, à moitié puissance. */
+function spawnBossEcho(){
+ if(bossEnt)return;
+ spawnBoss(stageOf(S.mass));
+ if(!bossEnt)return;
+ bossEnt.ghost=1;
+ bossEnt.max=Math.max(80,bossEnt.max*BAL.echoMul);
+ bossEnt.hp=bossEnt.max;
+ toast('👻 Écho de boss : un fantôme à moitié puissance apparaît',1);
+}
 function hitBoss(){
  var b=bossEnt;if(!b)return;
  var hr=dmgHit(tapVal()),dmg=hr.v;
@@ -3084,6 +3342,9 @@ function hitBoss(){
  if(b.hp<=0){
   var sg=1+Math.floor(b.st/5),bq=1+Math.floor(b.st/8);
   var rew=Math.round(Math.max(tapVal()*50,S.mass*BAL.bossRew)*(1+0.15*rlN('rEvent'))*evtUpMul());
+  /* un écho paie moitié, et ne déclenche pas un autre écho */
+  if(b.ghost){sg=Math.max(1,Math.floor(sg*BAL.echoMul));bq=Math.max(1,Math.floor(bq*BAL.echoMul));rew=Math.round(rew*BAL.echoMul);}
+  else echoT=BAL.echoDelay;
   S.shards+=sg;S.q+=bq;S.bossK=(S.bossK||0)+1;gain(rew);
   burst(40,'#ffd0ff');spawnAbsorb(b.x,b.y,80,300);
   if(S.opt.fx)warp=Math.max(warp,0.6);
@@ -3396,7 +3657,7 @@ function frame(t){
   var qspin=qoSpinNow();
   spinTrailQ=Math.min(1,qspin/(BAL.qoSpin||1));
   stepDisk((1+Math.min(S.imp,10)*0.02)*(1+diskSuction*2.2)*(1+spinBoost*BAL.spinKick)*(1+qspin));
-  var r=screenR()*(1+pulse*0.08);
+  var r=screenR()*(1+pulse*0.08)*(1+evtZoom);
   var bsc=birthScale(t);
   if(bsc>0.02)drawHole(r*bsc,stNow,dc);
   drawHeatFx(r);
@@ -3876,11 +4137,8 @@ function tap(e){
   var sx=starEnt.x-x,sy=starEnt.y-y;
   if(sx*sx+sy*sy<Math.pow(starEnt.r*1.8,2)){hitStar();return;}
  }
- /* corps errant : un tap l'absorbe tout de suite et double le gain */
- if(bodyEnt){
-  var bdx=bodyEnt.x-x,bdy=bodyEnt.y-y;
-  if(bdx*bdx+bdy*bdy<Math.pow(bodyR(bodyEnt)+22,2)){absorbBody(true);return;}
- }
+ /* corps errant : chaque famille a sa règle de tap (gaz, essaim, jumeaux) */
+ if(bodyEnt&&bodyTap(x,y))return;
  /* 2. météorites dorées */
  for(var i=0;i<rocks.length;i++){
   var k=rocks[i];
@@ -3906,6 +4164,8 @@ function tap(e){
  /* le critique ne s'applique qu'à la frappe plate : la part % de masse
     garde un rythme de progression maîtrisé */
  var hr=dmgHit(tapFlat()*harmMul()),v=hr.v+tapPctGain()*harmMul(),c=hr.c;
+ /* miroir gravitationnel : le tap est copié cinq fois, une seule fois */
+ if(mirrorN>0){mirrorN--;v*=5;c=true;floatTxt('MIROIR ×5',true,x,y);}
  if(MG.ph===2&&MG.run==='storm')MG.taps++;
  if(c){vib(15);pulse=1;}
  gain(v);pulse=1;burst(c?10:4,c?'#ffe14a':'#ffd9a0');
@@ -4080,6 +4340,12 @@ function render(){
   if(dtActive())dtD='Active : encore '+Math.ceil(dtLeft()/1000)+' s de rayonnement réduit et de gains x'+BAL.dtGain+'.';
   h+=skillCard('dt','⏳','Dilatation temporelle',dtc,dtD,dtActive());
   h+=skillCard('sonde','🛰️','Sonde gravitationnelle',sdc,'Attire immédiatement un corps errant : étoile, trou noir ou galaxie naine. Pratique quand la scène est vide.',false);
+  var stc=skillCost(BAL.staseCost),mic=skillCost(BAL.miroirCost),ivc=skillCost(BAL.invokeCost);
+  var stD=staseT>0?('Active : encore '+staseT.toFixed(1)+' s de scène figée.'):('Fige la scène '+BAL.staseDur+' s : corps, boss et étoile s\'arrêtent. Les corps rapides ne s\'échappent plus.');
+  h+=skillCard('stase','🧊','Colonne de stase',stc,stD,staseT>0);
+  var miD=mirrorN>0?'Prêt : le prochain tap vaut ×5.':'Le prochain tap est copié cinq fois. Garde-le pour un corps errant.';
+  h+=skillCard('miroir','🪞','Miroir gravitationnel',mic,miD,mirrorN>0);
+  h+=skillCard('invoque','👑','Invocation de palier',ivc,'Invoque tout de suite un trou noir de palier, une fois toutes les '+BAL.invokeCd+' s. Pratique quand la scène est vide.',false);
   h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
  }else if(tab==='ach'){
   h+=sect('Succès',achCount()+' / '+ACH.length,'gold');
@@ -4122,6 +4388,7 @@ function render(){
   h+='<div class="card"><div class="ic">🔠</div><div class="tx"><b>Taille du HUD <i>'+HUDN[S.opt.hud|0]+'</i></b><span>Chiffres de la masse et du rayonnement. « Grand » aide sur les petits écrans.</span></div><div class="btn wide" id="setHud">'+HUDN[S.opt.hud|0]+'</div></div>';
   h+=sect('Confort de jeu','sauvegardé');
   h+='<div class="card"><div class="ic">📐</div><div class="tx"><b>Panneau d\'améliorations</b><span>Le replier agrandit la vue du trou noir. Tu peux aussi utiliser la flèche au-dessus du panneau.</span></div><div class="btn" id="setPanel">'+(S.opt.panel?'REPLIER':'DÉPLIER')+'</div></div>';
+  h+='<div class="card"><div class="ic">🌙</div><div class="tx"><b>Palette nuit profonde</b><span>Couleurs moins saturées, plus reposantes pour les longues sessions.</span></div><div class="'+bcls('pal')+'" data-opt="pal">'+btxt('pal')+'</div></div>';
   h+=sect('Données','sauvegarde locale');
   h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+Math.round(raw.length/1024)+' Ko sur 4096 Ko · enregistrée sur cet appareil toutes les 5 s. Au-delà de 4 Mo, l\'écriture est refusée pour ne pas bloquer le jeu.</span></div></div>';
   h+='<div class="hint">Chaque réglage s\'applique immédiatement et est sauvegardé.</div>';
@@ -4165,6 +4432,9 @@ function render(){
    '<span class="nxt">Garde ✴️ modules ✦ ◈ arbre · perd poussière et simulation</span></div>'+
    (cgn>0?'<div class="btn red" id="cosmic">'+(cosmArm?'SÛR ?':'EFFONDRER')+'</div>':'<div class="btn off" data-blocked="cosm">BLOQUÉ</div>')+'</div>';
   h+='<div class="hint">Prochain quota : '+fmt(cq*BAL.cosmMul)+' · '+S.cosm+' effondrement(s) fait(s) · jetons à dépenser dans l\'onglet Arbre</div>';
+  h+=sect('Marché noir','jetons ✦ → poussière ✨');
+  h+='<div class="card pc"><div class="ic">🔄</div><div class="tx"><b>Marché noir <i>'+S.tokens+' ✦ · '+fmt(S.dust)+' ✨</i></b><span>1 jeton ✦ contre '+BAL.marketRate+' poussière ✨. Les jetons viennent des effondrements cosmiques.</span></div>'+
+   (S.tokens>0?'<div class="btn" data-market="1">ÉCHANGER</div>':'<div class="btn off">0 ✦</div>')+'</div>';
   }
   else if(prSec==='quanta'){
   h+=sect('Quanta de Hawking','◈ permanents','ice');
@@ -4263,6 +4533,25 @@ function useSkill(id){
   var sc=sondeCostNow();
   if(S.anti<sc)return toast('Il te faut '+sc+' ⚛️ antimatière');
   S.anti-=sc;S.sondeN=(S.sondeN||0)+1;vib([20,30,20]);spawnBody();
+ }else if(id==='stase'){
+  var stc=skillCost(BAL.staseCost);
+  if(S.anti<stc)return toast('Il te faut '+stc+' ⚛️ antimatière');
+  S.anti-=stc;staseT=BAL.staseDur;
+  if(S.opt.fx)warp=Math.max(warp,0.4);vib([20,20,60]);
+  toast('🧊 Stase : la scène est figée '+BAL.staseDur+' s',1);
+ }else if(id==='miroir'){
+  var mic=skillCost(BAL.miroirCost);
+  if(S.anti<mic)return toast('Il te faut '+mic+' ⚛️ antimatière');
+  S.anti-=mic;mirrorN=1;
+  vib([20,30,20]);toast('🪞 Miroir : le prochain tap vaut ×5',1);
+ }else if(id==='invoque'){
+  if(bossEnt)return toast('Un boss est déjà en orbite');
+  if(invokeAt>0&&performance.now()-invokeAt<BAL.invokeCd*1000)return toast('Invocation en recharge');
+  var ivc=skillCost(BAL.invokeCost);
+  if(S.anti<ivc)return toast('Il te faut '+ivc+' ⚛️ antimatière');
+  S.anti-=ivc;invokeAt=performance.now();
+  spawnBoss(stageOf(S.mass));
+  if(S.opt.fx)warp=Math.max(warp,0.6);vib([40,30,80]);
  }else if(id==='qe'){
   if(qeLeft()>0)return toast('Intrication déjà active');
   var ec=skillCost(BAL.qeCost);
@@ -4416,13 +4705,19 @@ function hardReset(){
  vib([40,40,80]);
 }
 
-var OPTNAME={vib:'Vibrations',fx:'Effets visuels',auto:'Auto-achat',confirm:'Confirmation',wake:'Écran éveillé'};
+var OPTNAME={vib:'Vibrations',fx:'Effets visuels',auto:'Auto-achat',confirm:'Confirmation',wake:'Écran éveillé',pal:'Palette nuit'};
+/* Palette nuit : un filtre CSS sur le canvas, pas une retouche du dessin. */
+function applyPalette(){
+ var c=$('cv');if(!c)return;
+ c.style.filter=S.opt.pal?'saturate(.72) brightness(.9)':'none';
+}
 function setOpt(k,b){
  S.opt[k]=S.opt[k]?0:1;
  if(b){b.textContent=S.opt[k]?'ON':'OFF';b.className='btn'+(S.opt[k]?'':' off');}
  save();
  toast((OPTNAME[k]||k)+' : '+(S.opt[k]?'ON':'OFF'),1);
  if(k==='wake')applyWake();
+ if(k==='pal')applyPalette();
  if(k==='fx'&&!S.opt.fx){parts.length=0;suctionP.length=0;absorbP.length=0;pulse=0;warp=0;}
  if(k==='vib'&&S.opt.vib)vib(20);
 }
@@ -4534,6 +4829,12 @@ document.addEventListener('click',function(e){
   if(!S.opt.confirm){cosmicCollapse();return;}
   if(!cosmArm){cosmArm=true;b.textContent='SÛR ?';setTimeout(function(){cosmArm=false;render();},3000);return;}
   cosmArm=false;cosmicCollapse();return;
+ }
+ if(b.getAttribute('data-market')){
+  if(S.tokens<1)return toast('Aucun jeton ✦ à échanger');
+  S.tokens--;S.dust+=BAL.marketRate;
+  toast('🔄 Marché noir : +'+BAL.marketRate+' ✨',1);
+  render();save();return;
  }
  if(b.getAttribute('data-opt')){setOpt(b.getAttribute('data-opt'),b);return;}
  if(b.getAttribute('data-pop')){cyclePop();return;}
@@ -4765,6 +5066,10 @@ function tick(now){
  if(S.dt>nowMs+BAL.dtDur*1000)S.dt=0;
  if(S.qe>nowMs+BAL.qeDur*1000)S.qe=0;
  mgTick(dt);
+ /* stase, zoom d'événement et écho de boss */
+ if(staseT>0)staseT=Math.max(0,staseT-dt);
+ if(evtZoom>0)evtZoom=Math.max(0,evtZoom-dt*0.45);
+ if(echoT>0){echoT-=dt;if(echoT<=0){echoT=0;spawnBossEcho();}}
 
  if(boostT>0){boostT-=dt;if(boostT<0)boostT=0;}
  if(S.dt&&Date.now()>=S.dt){S.dt=0;toast('⏳ Dilatation terminée');}
@@ -4823,6 +5128,8 @@ function tick(now){
  if(heat<45)heatWarned=false;
 
  if(!boom){
+  /* pendant la stase, les corps, l'étoile et le boss sont figés */
+  var mdt=staseT>0?0:dt;
   var intensity=Math.min(14,Math.log10(1+a)*2.2+lv('rain')*0.8)*(1+pkSum('oSpawn')*0.5);
   if(eclT>0)intensity*=1.8;   /* l'éclipse fait affluer la matière */
   if(qo&&qo.ph===1)intensity*=2.2;   /* la surcharge aspire tout */
@@ -4833,10 +5140,10 @@ function tick(now){
   if(gAcc>=1){gAcc=0;spawnRock(true);}
   /* étoile à neutrons */
   if(starEnt){
-   starEnt.t+=dt;
-   starEnt.spin+=dt*3.4;
-   starEnt.a+=dt*0.45;
-   starEnt.d+=(Math.min(W,H_)*0.33-starEnt.d)*dt*0.6;
+   starEnt.t+=mdt;
+   starEnt.spin+=mdt*3.4;
+   starEnt.a+=mdt*0.45;
+   starEnt.d+=(Math.min(W,H_)*0.33-starEnt.d)*mdt*0.6;
    starEnt.x=W/2+Math.cos(starEnt.a)*starEnt.d;
    starEnt.y=H_/2+Math.sin(starEnt.a)*starEnt.d*0.72;
    if(starEnt.t>BAL.starLife){
@@ -4854,7 +5161,7 @@ function tick(now){
    bodyTimer-=dt;
    if(bodyTimer<=0)spawnBody();
   }else{
-   bodyEnt.u+=dt/bodyEnt.dur;
+   bodyEnt.u+=mdt/bodyEnt.dur;
    var be=Math.min(1,Math.max(0,bodyEnt.u));
    var bm=Math.min(W,H_);
    /* rayon plancher : le corps errant orbite TOUJOURS à l'extérieur de
@@ -4863,15 +5170,15 @@ function tick(now){
    var br=bmin+(bodyEnt.r0-bmin)*Math.pow(1-be,1.35);
    br+=Math.sin(bodyEnt.u*9.42+bodyEnt.ph)*bodyEnt.wob*(1-be*0.55);
    bodyEnt.r=Math.max(bmin*0.92,isFinite(br)?br:bmin);
-   bodyEnt.a+=dt*bodyEnt.orb*(1+1.8*(1-be));
-   bodyEnt.spin+=dt*1.6;
+   bodyEnt.a+=mdt*bodyEnt.orb*(1+1.8*(1-be));
+   bodyEnt.spin+=mdt*1.6;
    bodyEnt.x=W/2+Math.cos(bodyEnt.a)*bodyEnt.r;
    bodyEnt.y=H_/2+Math.sin(bodyEnt.a)*bodyEnt.r*0.82;
-   if(bodyEnt.u>=1)absorbBody(false);
+   if(bodyEnt.u>=1)bodyEscapeOrAbsorb();
   }
   /* boss de palier : il tourne sur place, puis s'échappe */
   if(bossEnt){
-   bossEnt.t+=dt;bossEnt.spin+=dt*0.9;
+   bossEnt.t+=mdt;bossEnt.spin+=mdt*0.9;
    /* la scène change de taille quand le panneau se replie : le rayon et le
       rayon orbital se recalent, mais la POSITION vient de l'angle d'orbite */
    var bm2=Math.min(W,H_);
@@ -5045,6 +5352,7 @@ if(S.opt.wake)applyWake();
 applyPanel(!!S.opt.panel);
 applyParts();
 applyHudSize();
+applyPalette();
 startBhBirth();
 render();requestAnimationFrame(frame);requestAnimationFrame(tick);
 });
