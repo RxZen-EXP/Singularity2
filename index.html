@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.9.0',sha:'e6ad9ffac972524980264a320174726c811179d8b1214df8ab33a0f6b373e024',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.10.0',sha:'bf373115baebdd6dbc37de5f923055bbd736c9f691032a4365000794c6ecf5b6',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -466,7 +466,7 @@ var BAL={
 };
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,sv:7,sondeN:0,fin:0,
- q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},
+ q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},xp:0,lvl:1,dr:0,log:[],loot:null,
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -996,10 +996,15 @@ function sanitize(d){
   s.opt.pal=s.opt.pal?1:0;
   /* réglages de confort (lot 4) : tout est binaire sauf rien */
   ['lefty','cards','dark','noanim','hand','tapLock','discreet'].forEach(function(k){s.opt[k]=s.opt[k]?1:0;});
-  /* favoris : 3 identifiants au plus, sans doublon */
-  if(!Array.isArray(s.fav))s.fav=[];
-  s.fav=s.fav.filter(function(v,i,a){return typeof v==='string'&&a.indexOf(v)===i;}).slice(0,3);
-  if(!s.help||typeof s.help!=='object')s.help={};
+  /* favoris : 3 identifiants au plus, sans doublon (relus depuis le fichier) */
+  s.fav=Array.isArray(d.fav)?d.fav.filter(function(v,i,a){return typeof v==='string'&&a.indexOf(v)===i;}).slice(0,3):[];
+  s.help=(d.help&&typeof d.help==='object')?d.help:{};
+  /* lot 5 : rang, drones, journal, butin de boss */
+  s.xp=num(d.xp,0,0,1e12);
+  s.lvl=Math.round(num(d.lvl,1,1,999));
+  s.dr=Math.round(num(d.dr,0,0,5));
+  s.log=Array.isArray(d.log)?d.log.filter(function(m){return typeof m==='string';}).slice(0,15):[];
+  s.loot=(d.loot&&typeof d.loot==='object')?{st:Math.floor(num(d.loot.st,0,0,99))}:null;
   return s;
 }
 function loadSave(){
@@ -1086,7 +1091,7 @@ function cleanAch(){
 }
 cleanAch();
 function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
-function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul();}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul()*wxRankMul();}
 
 /* ----- Combo : plafonné, et il retombe quand on arrête ----- */
 var combo=0,comboT=0;
@@ -2954,10 +2959,14 @@ function absorbBody(manual){
   txt='Galaxie désintégrée';
  }
  if(manual)rew*=2;
+ /* 2. nébuleuse ×3 · 3. trou de ver ×1,5 */
+ if(b.neb)rew*=3;
+ if(b.warp)rew*=1.5;
  rew=Math.max(1,rew);
  var am=(b.type==='gal'?2:(b.type==='mag'?2:1))+ml('mHarvest')+Math.floor(pkSum('oAnti'))+rlN('rAnti');
  S.anti+=am;
  gain(rew);S.bodies++;
+ wxObjAdd('body',1);wxXp(10);
  floatTxt('+'+fmt(rew)+' · +'+am+' ⚛️',true,b.x,b.y);
  toast('🌀 '+txt+' ! +'+fmt(rew)+' masse · +'+am+' ⚛️'+(dg?' · +'+dg+' ✨':''));
  vib(manual?[30,20,40]:[20,30]);
@@ -3285,7 +3294,9 @@ function spawnBoss(si){
     posé au centre (deux horizons superposés = le « trou noir figé ») */
  var br=Math.max(20,m*0.085);
  bossEnt={hp:hp,max:hp,x:W/2,y:H_/2,r:br,t:0,spin:Math.random()*6.283,hit:0,st:si,
-  a:Math.random()*6.283,w:0.62,orbR:Math.max(screenR()*1.9+br*1.3,m*0.30)};
+  a:Math.random()*6.283,w:0.62,orbR:Math.max(screenR()*1.9+br*1.3,m*0.30),
+  /* 47. deux anneaux à briser · 48. point faible · 49. charge unique */
+  rings:2,ringHp:[hp*0.10,hp*0.16],ringMax:[hp*0.10,hp*0.16],wf:Math.random()*6.283,charged:0};
  var bp0=orbitXY(bossEnt,0.78);bossEnt.x=bp0.x;bossEnt.y=bp0.y;
  toast('🕳️ Trou noir de palier : abats-le en '+BAL.bossLife+' s · +'+(1+Math.floor(si/8))+' ◈',1);
  vib([40,40,90]);
@@ -3349,6 +3360,24 @@ function drawBoss(){
  ctx.setLineDash([5,7]);ctx.lineWidth=1.6;ctx.strokeStyle='rgba(255,170,205,0.55)';
  ctx.beginPath();ctx.arc(x,y,R*1.55+3*Math.sin(t/300),0,6.283);ctx.stroke();
  ctx.setLineDash([]);
+ /* 47. anneaux de boss : deux arcs à briser avant d'atteindre l'horizon */
+ if((b.rings||0)>0){
+  for(i=0;i<b.rings;i++){
+   var rk=R*(1.80+i*0.30);
+   var rf=Math.max(0,Math.min(1,(b.ringHp[i]||0)/(b.ringMax[i]||1)));
+   ctx.beginPath();ctx.arc(x,y,rk,-1.35,-1.35+6.283*rf);
+   ctx.lineWidth=Math.max(2.5,R*0.10);
+   ctx.strokeStyle=i?'rgba(150,220,255,0.75)':'rgba(190,240,255,0.9)';
+   ctx.shadowColor='#9fe8ff';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+  }
+ }
+ /* 48. point faible lumineux : taper dessus fait ×3 dégâts */
+ var wpp=bossWeakPos(b);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.beginPath();ctx.arc(wpp.x,wpp.y,R*0.42,0,6.283);
+ ctx.fillStyle='rgba(255,240,150,'+(0.30+0.22*Math.sin(t/180)).toFixed(2)+')';ctx.fill();
+ ctx.beginPath();ctx.arc(wpp.x,wpp.y,R*0.20,0,6.283);ctx.fillStyle='#fff8c0';ctx.fill();
+ ctx.restore();
  ctx.restore();
 /* barre sous le boss : elle ne recouvre plus le nom du palier */
  var bw=R*4,bh=7,bx=x-bw/2,by=y+R*1.75;
@@ -3369,9 +3398,27 @@ function spawnBossEcho(){
  bossEnt.hp=bossEnt.max;
  toast('👻 Écho de boss : un fantôme à moitié puissance apparaît',1);
 }
-function hitBoss(){
+function hitBoss(x,y){
  var b=bossEnt;if(!b)return;
- var hr=dmgHit(tapVal()),dmg=hr.v;
+ var hr=dmgHit(tapVal()),dmg=hr.v,crit=0;
+ /* 48. point faible : un tap dessus triple les dégâts */
+ if(x!==undefined){
+  var wp=bossWeakPos(b);
+  if(Math.hypot(x-wp.x,y-wp.y)<b.r*0.62){dmg*=3;crit=1;}
+ }
+ /* 47. les anneaux encaissent les dégâts avant l'horizon */
+ if((b.rings||0)>0){
+  b.ringHp[0]-=dmg;
+  burst(6,'#9fe8ff');
+  floatTxt('-'+fmt(dmg),!!crit,b.x,b.y);
+  if(b.ringHp[0]<=0){
+   b.rings--;b.ringHp.shift();b.ringMax.shift();
+   burst(26,'#9fe8ff');vib([30,20,40]);
+   var rl=(b.rings||0);
+   toast('💠 Anneau brisé · '+(rl===0?'cœur exposé':rl+' restant'+(rl>1?'s':'')),1);
+  }
+  return;
+ }
  b.hp-=dmg;b.hit=1;
  /* le boss orbite le trou noir : le tap nourrit aussi la singularité, sinon le
     rayonnement vide la masse pendant les 30 s du combat */
@@ -3389,6 +3436,8 @@ function hitBoss(){
   if(S.opt.fx)warp=Math.max(warp,0.6);
   toast('🕳️ Trou noir de palier abattu ! +'+fmt(rew)+' masse · +'+sg+' ✴️ · +'+bq+' ◈',1);
   vib([60,40,90,40,140]);
+  /* 50. butin : trois récompenses au choix */
+  S.loot={st:b.st};wxObjAdd('boss',1);wxXp(60);jlog('Boss de palier abattu');
   bossEnt=null;
   render();save();
  }
@@ -3436,6 +3485,507 @@ function drawSuction(){
   ctx.beginPath();ctx.arc(x,y,Math.max(0.6,p.s*0.55),0,6.283);ctx.fill();
  }
 }
+/* =====================================================================
+   LOT 5 — SYSTÈMES DU MONDE (points 1 à 12) ET TACTIQUE DE BOSS (47–50)
+   Un seul état transitoire `WX` ; seuls le rang (xp/lvl), les drones, le
+   journal, les objectifs et le butin de boss passent dans la sauvegarde.
+   Rien ici ne touche au calcul de base de la masse.
+   ===================================================================== */
+var WX={
+ gmNext:58,nebNext:82,whNext:95,beltNext:105,metNext:130,probesNext:118,tideNext:150,
+ gm:{ph:0,t:0,x:0,y:0,r:0,hits:0},
+ neb:{life:0,x:0,y:0,r:0},
+ wh:{life:0,x1:0,y1:0,x2:0,y2:0,use:0},
+ belt:{life:0,list:[]},
+ met:null,
+ probes:{life:0,list:[]},
+ tide:0,droneT:0,
+ obj:{si:-1,list:[]}
+};
+
+/* ----- Rang galactique (7) : XP sur les taps, les corps et les boss ----- */
+function wxRankLvl(){return S.lvl||1;}
+function wxRankMul(){return 1+0.01*(wxRankLvl()-1);}
+function wxXp(n){
+ S.xp=(S.xp||0)+n;
+ var l=1+Math.floor(Math.sqrt((S.xp||0)/60));
+ if(l>(S.lvl||1)){
+  S.lvl=l;
+  toast('🎖️ Rang galactique '+l+' · +1 % à tous les gains',1);
+  vib([30,30,60]);
+ }
+}
+/* ----- Journal (8) : les 15 derniers messages importants ----- */
+function jlog(m){
+ if(!S.log)S.log=[];
+ m=String(m).replace(/</g,'&lt;').slice(0,110);
+ if(S.log[0]===m)return;
+ S.log.unshift(m);
+ if(S.log.length>15)S.log.length=15;
+}
+/* ----- Drones (5) : achat en antimatière, taps automatiques ----- */
+function droneCost(){return 3+2*(S.dr||0);}
+function buyDrone(){
+ if((S.dr||0)>=5)return toast('Cinq drones au maximum');
+ var c=droneCost();
+ if(S.anti<c)return toast('Il te faut '+c+' ⚛️ antimatière');
+ S.anti-=c;S.dr=(S.dr||0)+1;
+ toast('🛸 Drone '+S.dr+'/5 en orbite',1);
+ vib([20,20,40]);render();save();
+}
+/* ----- Objectifs du palier (10) ----- */
+var WX_OBJN={
+ tap:function(si){return 80+20*si;},
+ body:function(si){return 2+Math.floor(si/2);},
+ boss:function(){return 1;}
+};
+function wxNewObj(si){
+ var ids=['tap','body'];
+ if(si>=BAL.bossMinStage)ids.push('boss');
+ ids.push(si%2?'tap':'body');
+ WX.obj.si=si;WX.obj.list=[];
+ var used={},i;
+ for(i=0;i<3;i++){
+  var id=ids[i%ids.length];
+  if(used[id]&&ids.length>1)id=ids[(i+1)%ids.length];
+  used[id]=1;
+  WX.obj.list.push({id:id,n:0,target:WX_OBJN[id](si),done:0,rew:1+Math.floor(si/3)});
+ }
+}
+function wxObjAdd(id,n){
+ var l=WX.obj.list,i;
+ for(i=0;i<l.length;i++){
+  var o=l[i];
+  if(o.done||o.id!==id)continue;
+  o.n+=n;
+  if(o.n>=o.target){
+   o.done=1;S.dust+=o.rew;
+   toast('🎯 Objectif du palier atteint : +'+o.rew+' ✨',1);
+   render();save();
+  }
+ }
+}
+function wxObjLabel(o){
+ if(o.id==='tap')return 'Donne '+o.target+' taps';
+ if(o.id==='body')return 'Absorbe '+o.target+' corps errants';
+ return 'Abats '+o.target+' boss de palier';
+}
+
+/* ----- Cartes d'interface ----- */
+function wxCards(){
+ var si=stageOf(S.mass);
+ if(WX.obj.si!==si)wxNewObj(si);
+ var h='',i,l=WX.obj.list;
+ h+='<div class="card"><div class="ic">🎖️</div><div class="tx"><b>Rang galactique <i>niv. '+wxRankLvl()+'</i></b><span>'+Math.floor(S.xp||0)+' XP · +'+(wxRankLvl()-1)+' % à tous les gains. Taps, corps et boss donnent de l\'XP.</span></div></div>';
+ h+=sect('Objectifs du palier','récompense en ✨');
+ for(i=0;i<l.length;i++){
+  var o=l[i];
+  h+='<div class="card'+(o.done?' maxed':'')+'"><div class="ic">'+(o.done?'✅':'🎯')+'</div><div class="tx"><b>'+wxObjLabel(o)+' <i>'+Math.min(o.n,o.target)+'/'+o.target+'</i></b><span>'+(o.done?'Terminé · +'+o.rew+' ✨':'Récompense : '+o.rew+' ✨')+'</span></div></div>';
+ }
+ return h;
+}
+
+/* ----- 1. Sursaut gamma : trois taps dans la zone ----- */
+function wxGammaTap(x,y){
+ var g=WX.gm;
+ if(g.ph!==2)return false;
+ if(Math.hypot(x-g.x,y-g.y)>g.r*1.6)return false;
+ g.hits++;
+ burstAt(14,'#ff8a4a',x,y);floatTxt(g.hits+'/3',true,x,y);
+ if(g.hits>=3){
+  var rew=Math.max(tapVal()*40,S.mass*0.01)*evtMul();
+  gain(rew);S.dust+=1;wxXp(8);
+  g.ph=0;WX.gmNext=100+Math.random()*60;
+  toast('☢️ Sursaut amorti : +'+fmt(rew)+' masse · +1 ✨',1);
+  vib([40,30,80]);render();save();
+ }
+ return true;
+}
+
+/* ----- 4. Ceinture de Kuiper ----- */
+function wxBeltTap(x,y){
+ if(WX.belt.life<=0)return false;
+ var l=WX.belt.list,i,left=0;
+ for(i=0;i<l.length;i++){
+  var k=l[i];
+  if(k.dead)continue;
+  if(Math.hypot(x-k.x,y-k.y)>k.r+26){left++;continue;}
+  k.dead=1;
+  var v=Math.max(1,autoVal()*6*objMul());
+  gain(v);burstAt(10,'#b9d6ff',x,y);floatTxt('+'+fmt(v),false,x,y);
+  left=0;for(var j=0;j<l.length;j++)if(!l[j].dead)left++;
+  if(left===0){
+   var bonus=Math.max(tapVal()*20,autoVal()*30);
+   gain(bonus);S.dust+=2;wxXp(6);
+   WX.belt.life=0;WX.beltNext=130+Math.random()*70;
+   toast('🪨 Ceinture brisée : +'+fmt(bonus)+' masse · +2 ✨',1);
+   vib([30,20,50]);render();save();
+  }
+  return true;
+ }
+ return false;
+}
+
+/* ----- 11. Sondes perdues ----- */
+function wxProbeTap(x,y){
+ if(WX.probes.life<=0)return false;
+ var l=WX.probes.list,i,all=true;
+ for(i=0;i<l.length;i++){
+  var p=l[i];
+  if(p.got)continue;
+  if(Math.hypot(x-p.x,y-p.y)>34){all=false;continue;}
+  p.got=1;S.anti+=1;wxXp(4);
+  burstAt(16,'#9fe8ff',x,y);floatTxt('+1 ⚛️',true,x,y);
+  for(var j=0;j<l.length;j++)if(!l[j].got)all=false;
+  if(all){
+   S.dust+=2;WX.probes.life=0;WX.probesNext=140+Math.random()*60;
+   toast('🛰️ Trois sondes retrouvées : +2 ✨',1);
+  }else{
+   toast('🛰️ Sonde récupérée : +1 ⚛️',1);
+  }
+  vib([20,20,40]);render();save();
+  return true;
+ }
+ return false;
+}
+
+/* ----- 6. Météore géant ----- */
+function wxMeteorTap(x,y){
+ var m=WX.met;
+ if(!m)return false;
+ if(Math.hypot(x-m.x,y-m.y)>m.r+26)return false;
+ var hr=dmgHit(tapVal()*0.6),dmg=hr.v;
+ m.hp-=dmg;m.hit=1;
+ burstAt(hr.c?12:6,'#ffb04a',x,y);floatTxt('-'+fmt(dmg),hr.c,x,y);
+ if(m.hp<=0){
+  var rew=Math.max(tapVal()*45,autoVal()*40)*evtMul();
+  gain(rew);S.dust+=1+Math.floor(stageOf(S.mass)/5);wxXp(10);
+  burstAt(30,'#ffd84a',m.x,m.y);
+  toast('☄️ Météore brisé : +'+fmt(rew)+' masse',1);
+  WX.met=null;WX.metNext=150+Math.random()*70;
+  vib([40,30,70]);render();save();
+ }
+ return true;
+}
+
+/* ----- Point d'entrée du tap ----- */
+function wxTap(x,y){
+ return wxGammaTap(x,y)||wxBeltTap(x,y)||wxProbeTap(x,y)||wxMeteorTap(x,y);
+}
+
+/* ----- Boucle des systèmes ----- */
+function wxTick(dt){
+ if(boom||killed)return;
+ var m=Math.min(W,H_),g=WX.gm,i;
+
+ /* 1. sursaut gamma */
+ if(g.ph===0){
+  WX.gmNext-=dt;
+  if(WX.gmNext<=0){
+   g.ph=1;g.t=6;g.hits=0;g.r=m*0.15;
+   /* la zone naît à côté de l'horizon, jamais dessus : on doit la voir venir */
+   var ga=Math.random()*6.283,gr=Math.min(W,H_)*0.34;
+   g.x=Math.min(W-g.r*1.3,Math.max(g.r*1.3,W/2+Math.cos(ga)*gr));
+   g.y=Math.min(H_-g.r*1.3,Math.max(g.r*1.3,H_/2+Math.sin(ga)*gr*0.72));
+   toast('☢️ Sursaut gamma dans 6 s — tape la zone rouge trois fois',1);
+   vib([30,60,30]);
+  }
+ }else if(g.ph===1){
+  g.t-=dt;
+  if(g.t<=0){g.ph=2;g.t=7;}
+ }else{
+  g.t-=dt;
+  if(g.t<=0){
+   g.ph=0;WX.gmNext=100+Math.random()*60;
+   S.mass=Math.max(1,S.mass*0.96);
+   toast('☢️ Sursaut manqué : −4 % de masse');
+   jlog('Sursaut gamma manqué');
+  }
+ }
+
+ /* 2. nébuleuse : les corps qui la traversent valent ×3 */
+ if(WX.neb.life>0){
+  WX.neb.life-=dt;
+  if(bodyEnt)bodyEnt.neb=(Math.hypot(bodyEnt.x-WX.neb.x,bodyEnt.y-WX.neb.y)<WX.neb.r)?1:0;
+ }else{
+  WX.nebNext-=dt;
+  if(WX.nebNext<=0){
+   WX.nebNext=100+Math.random()*70;WX.neb.life=22;WX.neb.r=m*0.25;
+   WX.neb.x=W*0.26+Math.random()*W*0.48;WX.neb.y=H_*0.28+Math.random()*H_*0.42;
+   toast('🌫️ Nébuleuse : les corps dedans valent ×3',1);
+  }
+ }
+
+ /* 3. trous de ver */
+ if(WX.wh.life>0){
+  WX.wh.life-=dt;
+  if(bodyEnt&&Math.hypot(bodyEnt.x-WX.wh.x1,bodyEnt.y-WX.wh.y1)<26){
+   var b=bodyEnt;
+   b.a=Math.atan2((WX.wh.y2-H_/2)/0.82,WX.wh.x2-W/2);
+   b.r=Math.hypot(WX.wh.x2-W/2,(WX.wh.y2-H_/2)/0.82);
+   b.warp=1;
+   WX.wh.use++;
+   burstAt(18,'#c58bff',WX.wh.x2,WX.wh.y2);
+   toast('🕳️ Trou de ver : le corps est téléporté · gain ×1,5',1);
+  }
+ }else{
+  WX.whNext-=dt;
+  if(WX.whNext<=0){
+   WX.whNext=120+Math.random()*70;WX.wh.life=30;WX.wh.use=0;
+   var a1=Math.random()*6.283;
+   WX.wh.x1=W/2+Math.cos(a1)*W*0.30;WX.wh.y1=H_/2+Math.sin(a1)*H_*0.26;
+   WX.wh.x2=W/2-Math.cos(a1)*W*0.30;WX.wh.y2=H_/2-Math.sin(a1)*H_*0.26;
+   toast('🕳️ Deux trous de ver se sont ouverts',1);
+  }
+ }
+
+ /* 4. ceinture de Kuiper */
+ if(WX.belt.life>0){
+  WX.belt.life-=dt;
+ }else{
+  WX.beltNext-=dt;
+  if(WX.beltNext<=0){
+   WX.beltNext=130+Math.random()*70;WX.belt.life=40;
+   WX.belt.list=[];
+   for(i=0;i<8;i++){
+    WX.belt.list.push({a:i/8*6.283+0.3,dead:0,x:0,y:0,r:Math.max(7,m*0.022)});
+   }
+   toast('🪨 Ceinture de Kuiper : brise les huit blocs',1);
+  }
+ }
+ if(WX.belt.list.length&&WX.belt.life>0){
+  for(i=0;i<WX.belt.list.length;i++){
+   var bk=WX.belt.list[i];
+   bk.a+=dt*0.10;
+   bk.x=W/2+Math.cos(bk.a)*screenR()*2.35;
+   bk.y=H_/2+Math.sin(bk.a)*screenR()*2.35*0.72;
+  }
+ }
+
+ /* 6. météore géant */
+ if(WX.met){
+  var mt=WX.met;
+  mt.x+=mt.vx*dt;mt.y+=mt.vy*dt;mt.t+=dt;
+  if(mt.hit>0)mt.hit=Math.max(0,mt.hit-dt*3);
+  if(mt.x<-90||mt.x>W+90||mt.y<-90||mt.y>H_+90){
+   WX.met=null;WX.metNext=150+Math.random()*80;
+  }
+ }else{
+  WX.metNext-=dt;
+  if(WX.metNext<=0){
+   WX.metNext=150+Math.random()*80;
+   var left=Math.random()<0.5;
+   var hp=Math.max(4,tapVal()*6);
+   WX.met={x:left?-50:W+50,y:H_*0.25+Math.random()*H_*0.5,
+    vx:(left?1:-1)*(W*0.075),vy:(Math.random()-0.5)*H_*0.03,
+    r:Math.max(16,m*0.055),t:0,hp:hp,max:hp,hit:0};
+   toast('☄️ Un météore géant traverse la scène — tape-le !',1);
+  }
+ }
+
+ /* 11. sondes perdues */
+ if(WX.probes.life>0){
+  WX.probes.life-=dt;
+ }else{
+  WX.probesNext-=dt;
+  if(WX.probesNext<=0){
+   WX.probesNext=140+Math.random()*70;WX.probes.life=25;WX.probes.list=[];
+   for(i=0;i<3;i++){
+    WX.probes.list.push({x:W*0.18+Math.random()*W*0.64,y:H_*0.2+Math.random()*H_*0.55,got:0});
+   }
+   toast('🛰️ Trois sondes perdues clignotent dans la scène',1);
+  }
+ }
+
+ /* 12. marée gravitationnelle */
+ if(WX.tide>0){
+  WX.tide-=dt;
+  S.mass=Math.max(1,S.mass*(1-0.002*dt));
+ }else{
+  WX.tideNext-=dt;
+  if(WX.tideNext<=0){
+   WX.tideNext=170+Math.random()*80;WX.tide=12;
+   toast('🌊 Marée gravitationnelle : frappe ×1,6 pendant 12 s',1);
+  }
+ }
+
+ /* 5. drones : un tap commun, cadencé plus vite avec chaque drone */
+ if((S.dr||0)>0){
+  WX.droneT+=dt;
+  var per=2.2/(1+0.15*((S.dr||0)-1));
+  if(WX.droneT>=per){
+   WX.droneT=0;
+   var dv=Math.max(1,tapVal()*0.30)*Math.min(5,S.dr);
+   gain(dv);
+   wxXp(1);
+  }
+ }
+}
+
+/* ----- Dessin de tous les systèmes ----- */
+function wxDraw(t){
+ var m=Math.min(W,H_),i;
+
+ /* nébuleuse */
+ if(WX.neb.life>0){
+  var n=WX.neb,a=Math.min(1,WX.neb.life/3);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  var ng=ctx.createRadialGradient(n.x,n.y,0,n.x,n.y,n.r*1.4);
+  ng.addColorStop(0,'rgba(190,130,255,'+(0.20*a).toFixed(3)+')');
+  ng.addColorStop(0.5,'rgba(140,90,230,'+(0.10*a).toFixed(3)+')');
+  ng.addColorStop(1,'rgba(110,60,200,0)');
+  ctx.fillStyle=ng;ctx.beginPath();ctx.arc(n.x,n.y,n.r*1.4,0,6.283);ctx.fill();
+  ctx.restore();
+ }
+
+ /* trous de ver */
+ if(WX.wh.life>0){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  var pr=[[WX.wh.x1,WX.wh.y1],[WX.wh.x2,WX.wh.y2]];
+  for(i=0;i<2;i++){
+   for(var k=0;k<3;k++){
+    var rr=12+k*7+3*Math.sin(t/260+k);
+    ctx.beginPath();ctx.arc(pr[i][0],pr[i][1],rr,0,6.283);
+    ctx.lineWidth=2.4;
+    ctx.strokeStyle='rgba(190,140,255,'+(0.55-k*0.14).toFixed(2)+')';
+    ctx.stroke();
+   }
+  }
+  ctx.restore();
+ }
+
+ /* ceinture de Kuiper */
+ if(WX.belt.life>0&&WX.belt.list.length){
+  for(i=0;i<WX.belt.list.length;i++){
+   var bk=WX.belt.list[i];
+   if(bk.dead)continue;
+   ctx.beginPath();ctx.arc(bk.x,bk.y,bk.r,0,6.283);
+   ctx.fillStyle='#8b7f9c';ctx.fill();
+   ctx.lineWidth=1.4;ctx.strokeStyle='#000';ctx.stroke();
+   ctx.fillStyle='rgba(255,255,255,0.22)';
+   ctx.beginPath();ctx.arc(bk.x-bk.r*0.3,bk.y-bk.r*0.3,bk.r*0.35,0,6.283);ctx.fill();
+  }
+ }
+
+ /* sursaut gamma */
+ if(WX.gm.ph>0){
+  var g=WX.gm,urg=g.ph===2;
+  var pulse=0.5+0.5*Math.sin(t/(urg?120:300));
+  ctx.save();
+  ctx.beginPath();ctx.arc(g.x,g.y,g.r*(1+0.06*pulse),0,6.283);
+  ctx.lineWidth=urg?5:3;
+  ctx.strokeStyle=urg?'rgba(255,90,60,'+(0.55+0.35*pulse).toFixed(2)+')':'rgba(255,160,80,0.55)';
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,70,40,'+(urg?0.14:0.07)+')';
+  ctx.beginPath();ctx.arc(g.x,g.y,g.r,0,6.283);ctx.fill();
+  ctx.fillStyle='#ffd9c2';ctx.font='bold 11px Trebuchet MS';ctx.textAlign='center';
+  ctx.fillText(urg?('SURSAUT · '+(g.hits||0)+'/3 · '+Math.ceil(g.t)+'s'):('sursaut dans '+Math.ceil(g.t)+'s'),g.x,g.y-g.r-8);
+  ctx.textAlign='start';
+  ctx.restore();
+ }
+
+ /* météore géant */
+ if(WX.met){
+  var mt=WX.met;
+  ctx.save();
+  var tg=ctx.createLinearGradient(mt.x-(mt.vx>0?1:-1)*mt.r*4,mt.y,mt.x,mt.y);
+  tg.addColorStop(0,'rgba(255,140,60,0)');tg.addColorStop(1,'rgba(255,190,90,0.55)');
+  ctx.strokeStyle=tg;ctx.lineWidth=mt.r*1.6;
+  ctx.beginPath();ctx.moveTo(mt.x-(mt.vx>0?1:-1)*mt.r*4,mt.y);ctx.lineTo(mt.x,mt.y);ctx.stroke();
+  var mg=ctx.createRadialGradient(mt.x-mt.r*0.3,mt.y-mt.r*0.3,mt.r*0.1,mt.x,mt.y,mt.r);
+  mg.addColorStop(0,'#ffe6b0');mg.addColorStop(0.5,'#c98a4a');mg.addColorStop(1,'#4a2a14');
+  ctx.fillStyle=mg;ctx.beginPath();
+  for(i=0;i<8;i++){
+   var aa=i/8*6.283,rr=mt.r*(0.82+0.18*Math.sin(i*2.1+t/300));
+   var px=mt.x+Math.cos(aa)*rr,py=mt.y+Math.sin(aa)*rr;
+   if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+  }
+  ctx.closePath();ctx.fill();
+  ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.stroke();
+  var bw=mt.r*2.6,bx=mt.x-bw/2,by=mt.y-mt.r-12;
+  ctx.fillStyle='#000';ctx.fillRect(bx-1,by-1,bw+2,6);
+  ctx.fillStyle='#ffb04a';ctx.fillRect(bx,by,bw*Math.max(0,mt.hp/mt.max),4);
+  ctx.restore();
+ }
+
+ /* sondes perdues */
+ if(WX.probes.life>0){
+  ctx.save();
+  for(i=0;i<WX.probes.list.length;i++){
+   var p=WX.probes.list[i];
+   if(p.got)continue;
+   var bl=0.35+0.65*Math.abs(Math.sin(t/240+i*1.7));
+   ctx.beginPath();ctx.arc(p.x,p.y,9,0,6.283);
+   ctx.fillStyle='rgba(159,232,255,'+(0.20*bl).toFixed(3)+')';ctx.fill();
+   ctx.beginPath();ctx.arc(p.x,p.y,4.2,0,6.283);
+   ctx.fillStyle='rgba(200,245,255,'+bl.toFixed(3)+')';ctx.fill();
+  }
+  ctx.restore();
+ }
+
+ /* marée gravitationnelle */
+ if(WX.tide>0){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  var tw=0.4+0.6*Math.abs(Math.sin(t/420));
+  ctx.beginPath();ctx.arc(W/2,H_/2,screenR()*2.1,0,6.283);
+  ctx.lineWidth=3;ctx.strokeStyle='rgba(255,170,90,'+(0.16+0.20*tw).toFixed(3)+')';ctx.stroke();
+  ctx.restore();
+ }
+
+ /* drones */
+ if((S.dr||0)>0){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(i=0;i<S.dr;i++){
+   var da=t*0.0006+i*6.283/S.dr,dr=screenR()*1.75;
+   var dx=W/2+Math.cos(da)*dr,dy=H_/2+Math.sin(da)*dr*0.78;
+   ctx.beginPath();ctx.arc(dx,dy,3.6,0,6.283);
+   ctx.fillStyle='#bfe6ff';ctx.fill();
+   ctx.beginPath();ctx.arc(dx,dy,7,0,6.283);
+   ctx.lineWidth=1.2;ctx.strokeStyle='rgba(170,220,255,0.35)';ctx.stroke();
+  }
+  ctx.restore();
+ }
+}
+
+/* ===== TACTIQUE DE BOSS (47–50) =====
+   47 anneaux à briser · 48 point faible ×3 · 49 charge qui vole de la masse
+   50 butin à choisir. Le boss est un objet de 09-bodies.js : on l'enrichit
+   ici pour ne pas dupliquer son dessin. */
+function bossWeakPos(b){
+ var a=b.wf||0;
+ return {x:b.x+Math.cos(a)*b.r*1.62,y:b.y+Math.sin(a)*b.r*1.62*0.9};
+}
+function bossTickExtra(b,dt){
+ /* 48. le point faible tourne autour du boss */
+ b.wf=(b.wf||0)+dt*1.1;
+ /* 49. charge : une seule fois, à mi-temps, elle vole 2 % de masse */
+ if(!b.charged&&b.t>BAL.bossLife*0.6){
+  b.charged=1;
+  S.mass=Math.max(1,S.mass*0.98);
+  toast('💥 Le boss charge et vole 2 % de masse — abats-le vite',1);
+  vib([40,60,40]);
+  jlog('Boss : charge volée');
+ }
+}
+/* 50. le butin garde le palier du boss abattu */
+function bossLootPanel(){
+ var L=S.loot;if(!L)return '';
+ return '<div class="card pc"><div class="ic">🎁</div><div class="tx"><b>Butin du boss <i>palier '+(1+Math.floor((L.st||0)/8))+'</i></b><span>Choisis une récompense. Elle remplace les autres.</span></div></div>'+
+  '<div class="row2"><div class="btn star" data-loot="mass">MASSE</div><div class="btn" data-loot="anti">5 ⚛️</div></div>'+
+  '<div class="row2"><div class="btn" data-loot="q">3 ◈</div><div class="btn" data-loot="dust">4 ✨</div></div>';
+}
+function takeLoot(k){
+ var L=S.loot;if(!L)return;
+ S.loot=null;
+ if(k==='mass'){
+  var v=Math.max(tapVal()*60,S.mass*0.05);
+  gain(v);toast('🎁 Butin : +'+fmt(v)+' masse',1);
+ }else if(k==='anti'){S.anti+=5;toast('🎁 Butin : +5 ⚛️',1);}
+ else if(k==='q'){S.q+=3;toast('🎁 Butin : +3 ◈',1);}
+ else{S.dust+=4;toast('🎁 Butin : +4 ✨',1);}
+ vib([30,30,60]);render();save();
+}
+
 
 /* ===== IMPLOSION : effondrement puis détonation =====
    Deux temps très lisibles :
@@ -3707,6 +4257,7 @@ function frame(t){
   drawBody(t);
   drawStarEnt(t);
   drawBoss();
+  wxDraw(t);
   drawGalAnim(dtF);
   drawAbsorb(dtF);
   drawStageTrans(dtF);
@@ -3728,6 +4279,8 @@ function frame(t){
 
 /* Notifications : bandeau en haut de l'écran. ntf 2 = toutes, 1 = importantes, 0 = aucune. */
 function toast(m,imp){
+ /* 8. journal : chaque message affiché laisse une trace courte */
+ jlog(m);
  var n=S.opt.ntf|0;
  if(n===0)return;
  if(n===1&&!imp)return;
@@ -4179,10 +4732,12 @@ function tap(e){
    spawnAbsorb(W/2+Math.cos(qa)*qr,H_/2+Math.sin(qa)*qr*0.8,3,285);
   }
  }
- /* 0. boss de palier prioritaire */
+ /* 0. systèmes du monde : sursaut gamma, ceinture, sondes, météore */
+ if(wxTap(x,y))return;
+ /* 0bis. boss de palier prioritaire (le tap porte sa position : point faible) */
  if(bossEnt){
   var bbx=bossEnt.x-x,bby=bossEnt.y-y;
-  if(bbx*bbx+bby*bby<Math.pow(bossEnt.r*1.6,2)){hitBoss();return;}
+  if(bbx*bbx+bby*bby<Math.pow(bossEnt.r*1.9,2)){hitBoss(x,y);return;}
  }
  /* 1. étoile à neutrons prioritaire */
  if(starEnt){
@@ -4216,6 +4771,9 @@ function tap(e){
  /* le critique ne s'applique qu'à la frappe plate : la part % de masse
     garde un rythme de progression maîtrisé */
  var hr=dmgHit(tapFlat()*harmMul()),v=hr.v+tapPctGain()*harmMul(),c=hr.c;
+ /* 12. marée gravitationnelle : la frappe porte plus loin */
+ if(WX.tide>0)v*=1.6;
+ wxObjAdd('tap',1);wxXp(1);
  /* miroir gravitationnel : le tap est copié cinq fois, une seule fois */
  if(mirrorN>0){mirrorN--;v*=5;c=true;floatTxt('MIROIR ×5',true,x,y);}
  if(MG.ph===2&&MG.run==='storm')MG.taps++;
@@ -4368,6 +4926,7 @@ function render(){
  var h='',i;
  if(tab==='up'){
   h+=summaryBar();
+  h+=bossLootPanel();
   h+=awayCard();
   h+=bulkBar();
   h+='<input id="upq" class="qinput" type="text" placeholder="Chercher une amélioration…" value="'+qUp.replace(/"/g,'&quot;')+'">';
@@ -4398,6 +4957,11 @@ function render(){
   if(ql>0)ed='Masse doublée. Division par 4 dans '+Math.ceil(ql/1000)+' s. Prix du bouton : '+ec+' ⚛️.';
   var gd='Choisis une amélioration de masse : 1 niveau offert, gratuitement.';
   if(S.gift)gd='Cadeau actif : touche une amélioration de masse. Appuie sur le bouton pour annuler (prix affiché : '+gc+' ⚛️).';
+  h+=sect('Systèmes','achats permanents');
+  h+='<div class="card"><div class="ic">🛸</div><div class="tx"><b>Drones de collecte <i>'+(S.dr||0)+'/5</i></b><span>Chaque drone tape pour toi toutes les 2,2 s (30 % d\'un tap).</span></div>'+
+   ((S.dr||0)>=5?'<div class="btn off">MAX</div>':'<div class="btn star" data-drone="1">'+droneCost()+' ⚛️</div>')+'</div>';
+  h+='<div class="card"><div class="ic">💱</div><div class="tx"><b>Bureau de change <i>'+fmt(S.anti)+' ⚛️ · '+fmt(S.dust)+' ✨</i></b><span>1 antimatière contre 25 poussière. 1 jeton ✦ contre 2 antimatière.</span></div></div>';
+  h+='<div class="row2"><div class="btn'+(S.anti>=1?' star':' off')+'" data-exch="anti">1 ⚛️ → 25 ✨</div><div class="btn'+(S.tokens>=1?'':' off')+'" data-exch="tok">1 ✦ → 2 ⚛️</div></div>';
   h+=sect('Pouvoirs','5 à 15 s d\'effet');
   h+=skillCard('qo','🌀','Surcharge quantique',qc,qd,!!qo);
   h+=skillCard('qe','🧬','Intrication quantique',ec,ed,ql>0);
@@ -4416,6 +4980,7 @@ function render(){
   h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
  }else if(tab==='ach'){
   h+=summaryBar();
+  h+=wxCards();
   h+=sect('Succès',achCount()+' / '+ACH.length,'gold');
   h+='<div class="card"><div class="tx"><b>Succès : '+achCount()+' / '+ACH.length+'</b><span>+2% de production par succès · +4% par palier atteint · bonus total x'+gMul().toFixed(2)+'</span></div></div>';
   ctDay();
@@ -4469,6 +5034,9 @@ function render(){
   h+='<div class="card"><div class="ic">⌨️</div><div class="tx"><b>Raccourcis clavier</b><span>Espace ou entrée : taper · I : imploser · P : purger la chaleur · 1 à 7 : changer d\'onglet.</span></div></div>';
   h+='<div class="row2"><div class="btn" id="setCopy">COPIER MES STATS</div></div>';
   h+='<div class="card"><div class="ic">🌙</div><div class="tx"><b>Palette nuit profonde</b><span>Couleurs moins saturées, plus reposantes pour les longues sessions.</span></div><div class="'+bcls('pal')+'" data-opt="pal">'+btxt('pal')+'</div></div>';
+  h+=sect('Journal','15 derniers événements');
+  if(!(S.log||[]).length)h+='<div class="hint">Rien pour le moment : les événements importants s\'inscrivent ici.</div>';
+  (S.log||[]).forEach(function(m){h+='<div class="card"><div class="tx"><span>'+m+'</span></div></div>';});
   h+=sect('Données','sauvegarde locale');
   h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+Math.round(raw.length/1024)+' Ko sur 4096 Ko · enregistrée sur cet appareil toutes les 5 s. Au-delà de 4 Mo, l\'écriture est refusée pour ne pas bloquer le jeu.</span></div></div>';
   h+='<div class="hint">Chaque réglage s\'applique immédiatement et est sauvegardé.</div>';
@@ -5011,6 +5579,18 @@ document.addEventListener('click',function(e){
   vib(12);render();save();return;
  }
  if(b.getAttribute('data-away')){S.away=null;render();save();return;}
+ if(b.getAttribute('data-drone')){buyDrone();return;}
+ if(b.getAttribute('data-loot')){takeLoot(b.getAttribute('data-loot'));return;}
+ if(b.getAttribute('data-exch')){
+  if(b.getAttribute('data-exch')==='anti'){
+   if(S.anti<1)return toast('Il te faut 1 ⚛️');
+   S.anti-=1;S.dust+=25;toast('💱 1 ⚛️ → 25 ✨',1);
+  }else{
+   if(S.tokens<1)return toast('Il te faut 1 ✦');
+   S.tokens-=1;S.anti+=2;toast('💱 1 ✦ → 2 ⚛️',1);
+  }
+  render();save();return;
+ }
  if(b.id==='setCopy'){copyStats();return;}
  if(b.id==='lastBuy'){buyLast();return;}
  if(b.getAttribute('data-opt')){setOpt(b.getAttribute('data-opt'),b);return;}
@@ -5374,11 +5954,15 @@ function tick(now){
    orbitStep(bossEnt,dt);
    var bpos=orbitXY(bossEnt,0.78);
    bossEnt.x=bpos.x;bossEnt.y=bpos.y;
+   bossTickExtra(bossEnt,mdt);
    if(bossEnt.t>=BAL.bossLife){
     bossEnt=null;
     toast('🕳️ Le trou noir de palier s\'est échappé',1);
    }
   }
+  /* lot 5 : systemes du monde (sursaut, nebuleuse, trous de ver, ceinture,
+     meteore, sondes, maree, drones) */
+  wxTick(dt);
  }
 
  /* rayonnement : une part de la masse perdue devient des quanta ◈ */
