@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.15.0',sha:'389c4b735119f74268cc4ec1ac2c94b4ef617fa387ab7374a53e468844a6c65d',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.15.1',sha:'4a2b41631fa08a5d636dfbd572ffaf76c61f80b8e1fe6dc3973f271d10f6c1c9',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -64,7 +64,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0418;font-family:'T
 #app.cine .hud,#app.cine .tabs,#app.cine #bar,#app.cine #heatbar{opacity:.3;transition:opacity .3s}
 #stage{position:relative;flex:1 1 auto;min-height:110px;background:radial-gradient(circle at 50% 50%,#1b0b3a,#05010d);border-bottom:4px solid #000;overflow:hidden}
 #cv{width:100%;height:100%;display:block}
-#stageName{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 3px 0 #000,0 0 12px #b66bff;pointer-events:none}
+#stageName{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:900;font-size:18px;color:#fff;text-shadow:0 3px 0 #000,0 0 12px #b66bff;pointer-events:none;z-index:4}
 #stageName.pop{animation:stpop .68s cubic-bezier(.2,.9,.25,1)}
 @keyframes stpop{0%{transform:scale(1.3);filter:brightness(2.4) saturate(1.5)}55%{transform:scale(.97)}100%{transform:scale(1);filter:none}}
 #zoomInfo{position:absolute;bottom:10px;left:8px;font-size:11px;color:#c9a6ff;text-shadow:0 2px 0 #000;pointer-events:none}
@@ -125,7 +125,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0418;font-family:'T
 #mgBarBand{position:absolute;top:0;bottom:0;background:rgba(130,255,180,.34);border-left:2px solid #9dffc4;border-right:2px solid #9dffc4;box-shadow:inset 0 0 9px rgba(120,255,190,.55)}
 #mgBarFill{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#5be3ff,#ffd84a 62%,#ff6a3d)}
 #mgBarHint{font-size:8.5px;font-weight:800;color:#c9a6ff;text-align:center;text-shadow:0 1px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.float{position:absolute;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #b66bff;pointer-events:none;animation:up 0.9s ease-out forwards}
+/* les nombres flottants passent SOUS le nom du palier : sinon ils cachent le titre */
+.float{position:absolute;font-weight:900;font-size:18px;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #b66bff;pointer-events:none;z-index:2;animation:up 0.9s ease-out forwards}
 .float.crit{color:#ffe14a;font-size:26px}
 .float.dmg{color:#9af0ff;font-size:16px}
 @keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-60px)}}
