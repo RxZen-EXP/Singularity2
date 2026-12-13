@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.6.1',sha:'c4db96cbbd9aff65ed3d18d7e24c78499fcc172a0dbf91e9b181910b9cce6092',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.7.0',sha:'4ecdec56557d0c7c996f81794ebf057f378280146d4e57434298107abc04d64b',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -395,7 +395,7 @@ var BAL={
  /* --- Éclipse gravitationnelle (événement périodique) --- */
  eclipseDelay:115,  /* secondes entre deux éclipses */
  eclipseDur:14,     /* durée de l'éclipse */
- eclipseMul:3,      /* multiplicateur global de gains pendant l'éclipse */
+ eclipseMul:2.5,    /* x2,5 au lieu de x3 : l'éclipse tombait trop souvent pour si fort */
  /* --- Harmonique de frappe : récompense un rythme de tap régulier --- */
  harmStep:0.02,     /* +2% de frappe par point d'harmonique */
  harmCap:50,        /* plafond : x2 de frappe */
@@ -434,7 +434,7 @@ var BAL={
  bossRew:0.04       /* part minimale de la masse payée par un boss (fin de partie) */
 };
 
-function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,
+function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,sv:7,sondeN:0,fin:0,
  q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
@@ -593,7 +593,7 @@ var MODS=[
  d:function(){return '-10% sur le coût des compétences · actuel : -'+(BAL.modSkill*100*ml('mSkill'))+'%';}},
 {id:'mQo',ic:'🌀',n:'Amplificateur de surcharge',b:4,x:2.2,max:3,
  d:function(){return '+10% de puissance de surcharge · actuel : +'+(BAL.modQo*100*ml('mQo'))+'%';}},
-{id:'mEcho',ic:'📡',n:'Écho gravitationnel',b:3,x:1.6,max:8,
+{id:'mEcho',ic:'📡',n:'Écho gravitationnel',b:4,x:1.85,max:8,
  d:function(){return '+2% sur tous les gains · actuel : x'+(1+BAL.modEcho*ml('mEcho')).toFixed(2);}},
 {id:'mEvent',ic:'🎇',n:'Amplificateur d\'événements',b:5,x:1.9,max:5,
  d:function(){return '+10% de récompenses d\'événements · actuel : x'+(1+0.10*ml('mEvent')).toFixed(2);}},
@@ -906,6 +906,10 @@ function sanitize(d){
      On ramène le stock à un maximum raisonnable, sans toucher aux niveaux. */
   if(s.dust>BAL.dustCap*20)s.dust=BAL.dustCap*20;
   s.anti=Math.floor(num(d.anti,0,0,1e9));
+  /* format de sauvegarde : sert aux migrations futures */
+  s.sv=7;
+  s.sondeN=Math.floor(num(d.sondeN,0,0,1e9));
+  s.fin=d.fin?1:0;
   s.qe=num(d.qe,0,0,Date.now()+120000);
   s.qb=num(d.qb,0,0,1e300);
   s.gift=d.gift?1:0;
@@ -984,6 +988,8 @@ function modCrit(){return BAL.modCrit*ml('mLens');}
 function modStage(){return 1+BAL.modStage*ml('mCascade')*S.maxStage;}
 function modLoss(){return 1-BAL.modLoss*ml('mCore');}
 function skillCost(v){return Math.max(1,Math.floor(v*(1-Math.min(0.75,BAL.modSkill*ml('mSkill')+pkSum('gAnti')))));}
+/* La Sonde est trop forte à 1 ⚛️ au début : son prix monte après 10 usages. */
+function sondeCostNow(){return skillCost(BAL.sondeCost+(S.sondeN>=10?1:0));}
 function pr(i){return S.perks[i]||0;}
 function perkById(i){for(var j=0;j<PERKS.length;j++)if(PERKS[j].id===i)return PERKS[j];return null;}
 function pkSum(k){var s=0,i,p;for(i=0;i<PERKS.length;i++){p=PERKS[i];if(p.k===k)s+=p.c*pr(p.id);if(p.k2===k)s+=p.c2*pr(p.id);}return s;}
@@ -1153,7 +1159,10 @@ function lossRate(){
   var cut=Math.max(0.10,(1-0.02*lv('horizon'))*(1-0.02*lv('anchor'))*(1-0.06*pl('pLoss'))*modLoss()*(1-Math.min(0.85,pkSum('pLoss')+pkSum('gLoss')))*(1-0.03*qt('qShield'))*(1-0.04*rlN('rLoss')));
   /* la perte porte sur la masse ACTUELLE, pas sur le record : sinon un joueur
      inactif perd tout en quelques secondes, linéairement, même à 1 % du record */
-  return Math.min(S.mass,S.record)*p*shieldMul()*cut*dtLossMul();
+  var loss=Math.min(S.mass,S.record)*p*shieldMul()*cut*dtLossMul();
+  /* plafond : la perte ne dépasse jamais 70 % d'un tap. Le rayonnement reste
+     une pression, pas une course perdue d'avance. */
+  return Math.min(loss,0.7*Math.max(1,tapVal()));
 }
 /* ===== Quota de poussière =====
    Avant, la poussière tombait dès le premier palier : on pouvait boucler
@@ -1168,6 +1177,9 @@ function dustGain(){
   /* base 2 : la première poussière paie vite le premier achat (coût 6) */
   var base=2*Math.pow(over,BAL.dustExp);
   var g=base*(1+0.20*dl('dGain'))*(1+0.15*pl('pDust'))*(1+0.12*qt('qDust'))*(1+0.08*rlN('rDust'))*(1+pkSum('dGain')+pkSum('gDust'));
+  /* au-delà de 200, chaque poussière coûte plus cher : la monnaie ralentit
+     au lieu de buter net sur le plafond */
+  if(g>200)g=200+(g-200)*0.35;
   /* plafond dur : la poussière reste une monnaie lente, pas un jackpot */
   return Math.max(1,Math.min(BAL.dustCap,Math.floor(g)));
 }
@@ -1194,7 +1206,7 @@ function fmt(n){
   if(n<0)return '-'+fmt(-n);
   if(n<1000)return n<10?(Math.round(n*100)/100).toString():Math.floor(n).toString();
   var e=Math.floor(Math.log10(n)/3);
-  if(e>=SUF.length)return n.toExponential(2);
+  if(e>=SUF.length)return n.toExponential(2).replace('e+','e');
   return (n/Math.pow(1000,e)).toFixed(2)+SUF[e];
 }
 
@@ -2980,7 +2992,9 @@ function hitStar(){
 
 /* ----- Boss de palier : un trou noir à abattre en 30 s ----- */
 function spawnBoss(si){
- var m=Math.min(W,H_),hp=Math.max(200,tapVal()*42);
+ /* PV calés sur la frappe RÉELLE (30 taps), pas sur la production : un build
+    « tap » ne doit pas être puni par un boss increvable. */
+ var m=Math.min(W,H_),hp=Math.max(200,tapVal()*30);
  /* le boss est un trou noir : il ORBITE l'horizon principal, il n'est plus
     posé au centre (deux horizons superposés = le « trou noir figé ») */
  var br=Math.max(20,m*0.085);
@@ -3339,6 +3353,9 @@ function drawHeatFx(r){
 }
 var rockAcc=0,gAcc=0;
 function frame(t){
+ /* onglet caché : la simulation continue (tick), mais on ne rend qu'une
+    image par seconde pour ne pas chauffer le téléphone pour rien */
+ if(document.hidden){setTimeout(function(){requestAnimationFrame(frame);},900);return;}
  var dtF=lastFrameT?Math.min(0.1,Math.max(0,(t-lastFrameT)/1000)):0.016;
  lastFrameT=t;
  var stNow=STAGES[stageOf(S.mass)];
@@ -3366,7 +3383,8 @@ function frame(t){
   if(kb<0.62)shake=Math.max(shake,7*Math.max(0,1-kb/0.6));
  }
  ctx.save();
- if(shake>0)ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);
+ /* secousse déterministe : deux sinus, aucun tirage aléatoire par image */
+ if(shake>0)ctx.translate(Math.sin(el*0.09)*shake*0.65,Math.cos(el*0.13)*shake*0.55);
  drawBG(t);
  updateColor();
  if(!boom){
@@ -3426,14 +3444,23 @@ function saveFailOnce(){
 function save(){
  if(killed)return;
  S.t=Date.now();
- try{localStorage.setItem(KEY,JSON.stringify(S));saveFail=false;}
+ var raw='';
+ try{raw=JSON.stringify(S);}catch(e){saveFailOnce();return;}
+ /* 4 Mo : au-delà, le navigateur peut refuser l'écriture. On prévient au
+    lieu de laisser la sauvegarde échouer en silence. */
+ if(raw.length>4*1024*1024){saveFailOnce();return;}
+ try{localStorage.setItem(KEY,raw);saveFail=false;}
  catch(e){saveFailOnce();}
 }
 function floatTxt(txt,crit,x,y){
+ var st=$('stage');
+ var old=st.getElementsByClassName('float');
+ /* spam de taps : au plus 40 nombres flottants à l'écran */
+ if(old.length>=40&&old[0].parentNode)old[0].parentNode.removeChild(old[0]);
  var d=document.createElement('div');
  d.className='float'+(crit?' crit':'');
  d.textContent=txt;d.style.left=(x-20)+'px';d.style.top=(y-30)+'px';
- $('stage').appendChild(d);
+ st.appendChild(d);
  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);},900);
 }
 function gain(v){
@@ -3488,7 +3515,7 @@ function mgHide(){
    côté et on annule l'épreuve en cours. */
 function mgAbort(){
  if(MG.ph===0)return;
- if(MG.ph===2&&MG.run==='storm'){
+ if(MG.ph===2&&MG.run==='storm'&&MG.saveMass>0){
   S.mass=MG.saveMass;
   if(S.record<MG.saveRecord)S.record=MG.saveRecord;
   if(S.mass>S.record)S.record=S.mass;
@@ -3737,6 +3764,10 @@ function mgEnd(){
   var gr=Math.max(0,stageOf(S.mass)),gs=Math.max(1,stageOf(MG.saveMass));
   var pay=Math.round(MG.saveMass*BAL.mgStormPay*Math.min(1,(gr+1)/(gs+1)));
   if(pay>rew)rew=pay;
+  /* plancher : 20 s de production. Sans lui, l'épreuve ne vaut plus le détour
+     une fois les améliorations montées. */
+  var floorStorm=Math.round(autoVal()*20);
+  if(floorStorm>rew)rew=floorStorm;
  }
  rew=Math.round(rew*(1+0.15*rlN('rEvent'))*(1+0.12*rlN('rMini'))*evtUpMul());
  mgClearTimers();
@@ -3762,6 +3793,9 @@ function mgEnd(){
 }
 function mgTick(dt){
  if(document.hidden)return;
+ /* pas d'épreuve pendant une explosion : la masse de côté ne doit pas
+    se mélanger au reset */
+ if(boom)return;
  var tr=$('tree'),busy=!!(tr&&tr.className.indexOf('on')>=0);
  if(MG.ph===0){
   MG.wait-=dt;
@@ -4010,6 +4044,7 @@ function render(){
  if(tab==='up'){
   h+=bulkBar();
   h+='<div class="row2"><div class="btn star" id="allBuy">TOUT ACHETER</div></div>';
+  if(S.fin)h+='<div class="card"><div class="ic">🏁</div><div class="tx"><b>Dernier palier atteint</b><span>Tu es au bout du contenu actuel. Les prochaines mises à jour ajoutent des paliers ; ta progression reste.</span></div></div>';
   h+=sect('Améliorations','masse '+fmt(S.mass));
   h+='<div class="hint">Maintiens 0,5 s un bouton d\'achat pour prendre le maximum possible.</div>';
   if(S.gift)h+='<div class="card gift"><div class="ic">🎁</div><div class="tx"><b>Cadeau stellaire</b><span>Touche une amélioration de masse : elle est offerte (1 niveau).</span></div><div class="btn red" data-skill="gift">ANNULER</div></div>';
@@ -4036,7 +4071,7 @@ function render(){
   h+=skillCard('qo','🌀','Surcharge quantique',qc,qd,!!qo);
   h+=skillCard('qe','🧬','Intrication quantique',ec,ed,ql>0);
   h+=skillCard('gift','🎁','Cadeau stellaire',gc,gd,!!S.gift);
-  var dtc=skillCost(BAL.dtCost),sdc=skillCost(BAL.sondeCost);
+  var dtc=skillCost(BAL.dtCost),sdc=sondeCostNow();
   var dtD='Pendant '+BAL.dtDur+' s, le rayonnement de Hawking tombe de '+Math.round((1-BAL.dtLoss)*100)+' % et tous les gains passent à x'+BAL.dtGain+'. Le meilleur outil quand la masse baisse.';
   if(dtActive())dtD='Active : encore '+Math.ceil(dtLeft()/1000)+' s de rayonnement réduit et de gains x'+BAL.dtGain+'.';
   h+=skillCard('dt','⏳','Dilatation temporelle',dtc,dtD,dtActive());
@@ -4084,9 +4119,9 @@ function render(){
   h+=sect('Confort de jeu','sauvegardé');
   h+='<div class="card"><div class="ic">📐</div><div class="tx"><b>Panneau d\'améliorations</b><span>Le replier agrandit la vue du trou noir. Tu peux aussi utiliser la flèche au-dessus du panneau.</span></div><div class="btn" id="setPanel">'+(S.opt.panel?'REPLIER':'DÉPLIER')+'</div></div>';
   h+=sect('Données','sauvegarde locale');
-  h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+raw.length+' octets · enregistrée sur cet appareil toutes les 5 s. Aucun code exportable : impossible de bricoler ses variables.</span></div></div>';
+  h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+Math.round(raw.length/1024)+' Ko sur 4096 Ko · enregistrée sur cet appareil toutes les 5 s. Au-delà de 4 Mo, l\'écriture est refusée pour ne pas bloquer le jeu.</span></div></div>';
   h+='<div class="hint">Chaque réglage s\'applique immédiatement et est sauvegardé.</div>';
-  h+='<div class="row2"><div class="btn" id="setSave">SAUVER</div></div>';
+  h+='<div class="row2"><div class="btn" id="setSave">SAUVER</div><div class="btn star" id="setCheck">VÉRIFIER</div></div>';
   h+='<div class="card"><div class="ic">🗑️</div><div class="tx"><b>Réinitialiser la progression</b><span class="warn">Efface masse, poussière, améliorations, succès, records et options. Action définitive.</span></div><div class="btn red" id="setReset">RESET</div></div>';
  }
  else{
@@ -4221,9 +4256,9 @@ function useSkill(id){
   toast('⏳ Dilatation : rayonnement -'+Math.round((1-BAL.dtLoss)*100)+' % et gains x'+BAL.dtGain+' pendant '+BAL.dtDur+' s',1);
  }else if(id==='sonde'){
   if(bodyEnt)return toast('🌀 Un corps céleste est déjà en orbite');
-  var sc=skillCost(BAL.sondeCost);
+  var sc=sondeCostNow();
   if(S.anti<sc)return toast('Il te faut '+sc+' ⚛️ antimatière');
-  S.anti-=sc;vib([20,30,20]);spawnBody();
+  S.anti-=sc;S.sondeN=(S.sondeN||0)+1;vib([20,30,20]);spawnBody();
  }else if(id==='qe'){
   if(qeLeft()>0)return toast('Intrication déjà active');
   var ec=skillCost(BAL.qeCost);
@@ -4256,7 +4291,17 @@ function qeEnd(){
  toast('🧬 Décohérence : masse divisée par 4 !',1);
  render();save();
 }
+/* verrou commun : deux resets à moins de 1,2 s (IMPLOSER puis EFFONDRER,
+   ou un double tap) sont ignorés */
+var resetLock=0;
+function resetAllowed(){
+ var n=performance.now();
+ if(n-resetLock<1200)return false;
+ resetLock=n;
+ return true;
+}
 function implode(forced){
+ if(!resetAllowed())return;
  mgAbort();
  var g=dustGain();
  boom={t0:performance.now(),fired:false,deb:[],gas:[],sp:[],snap:{r:worldR*zoom,st:STAGES[lastSt],col:dc.slice()}};
@@ -4278,6 +4323,7 @@ function implode(forced){
    Chaque effondrement rend des jetons ✦ (1 à 7 selon l'excédent), et le quota
    suivant est multiplié par 10 000 : la courbe grimpe vraiment. */
 function cosmicCollapse(){
+ if(!resetAllowed())return;
  mgAbort();
  var g=cosmGain();
  if(g<=0)return;
@@ -4308,7 +4354,7 @@ function syncRuntime(){
  boom=null;starEnt=null;starTimer=starDelaySec();bossEnt=null;parts=[];rocks=[];boostT=0;combo=0;comboT=0;
  heat=0;heatCool=0;heatCd=0;heatHit=0;heatWarned=false;
  S.mass=Math.max(1,S.mass||1);S.record=Math.max(S.mass,S.record||1);
- S.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1},S.opt||{});
+ S.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1,hud:1},S.opt||{});
  lastSt=stageOf(S.mass);worldR=radiusOf(S.mass);zoom=1;zoomTarget=1;
 }
 function toggleFull(){
@@ -4414,6 +4460,19 @@ function togglePanel(){
  if(tab==='set')render();
 }
 
+/* Vérifie que la sauvegarde locale se relit vraiment : taille, JSON, masse. */
+function checkSave(){
+ var raw=null,ok=false,msg='';
+ try{raw=localStorage.getItem(KEY);}catch(e){}
+ if(!raw){toast('Aucune sauvegarde sur cet appareil',1);return;}
+ try{
+  var d=JSON.parse(raw);
+  ok=!!d&&typeof d==='object'&&isFinite(d.mass)&&d.mass>0;
+  msg=Math.round(raw.length/1024)+' Ko · masse '+fmt(d.mass||0)+(d.sv?' · format '+d.sv:'');
+ }catch(e){msg='contenu illisible';}
+ toast(ok?('✅ Sauvegarde saine : '+msg):('❌ Sauvegarde abîmée : '+msg),1);
+}
+
 var holdT=null,holdFired=false,holdX=0,holdY=0,holdBarEl=null;
 function holdBarHide(){if(holdBarEl&&holdBarEl.parentNode)holdBarEl.parentNode.removeChild(holdBarEl);holdBarEl=null;}
 function holdBarShow(b){
@@ -4481,6 +4540,7 @@ document.addEventListener('click',function(e){
   resetArm=false;hardReset();return;
  }
  if(b.id==='setSave'){save();toast('Partie sauvegardée',1);return;}
+ if(b.id==='setCheck'){checkSave();return;}
  if(b.id==='setFull'){toggleFull();return;}
  if(b.id==='setHud'){S.opt.hud=((S.opt.hud|0)+1)%3;applyHudSize();save();render();vib(12);return;}
  if(b.id==='allBuy'){buyAll();return;}
@@ -4590,8 +4650,9 @@ function treeFit(){
  var pad=170,bw=(x1-x0)+pad*2,bh=(y1-y0)+pad*2;
  var s=Math.min((r.width||360)/bw,(r.height||360)/bh);
  /* plancher : sur un téléphone, mieux vaut un peu de navigation qu'une
-    carte entièrement dézoomée où plus rien n'est lisible */
- s=Math.max(0.34,Math.min(1.2,s));
+    carte entièrement dézoomée où plus rien n'est lisible. 0,22 garde les
+    six noyaux dans le cadre d'un écran court. */
+ s=Math.max(0.16,Math.min(1.2,s));
  tv.s=s;tv.x=-((x0+x1)/2)*s;tv.y=-((y0+y1)/2)*s;
  tvApply();treeFitted=true;
 }
@@ -4689,9 +4750,12 @@ document.addEventListener('keydown',function(e){
 });
 window.addEventListener('keyup',function(e){if(e.key===' '||e.key==='Enter')mgSurgeRelease();});
 
-var last=performance.now(),acc=0,autoCd=0;
+var last=performance.now(),acc=0,autoCd=0,prevMass=0;
 function tick(now){
  var dt=Math.min((now-last)/1000,1);last=now;
+ /* un mini-jeu qui vient de se terminer rend la masse mise de côté : ce saut
+    est légitime et ne doit pas passer par le garde-fou anti-saut */
+ var wasMG=MG.ph===2;
  /* horloge qui recule : une date d'expiration lointaine est annulée */
  var nowMs=Date.now();
  if(S.dt>nowMs+BAL.dtDur*1000)S.dt=0;
@@ -4827,6 +4891,10 @@ function tick(now){
  if(lrNow>0&&S.record>1){var qg=qpsNow()*dt;S.q+=qg;S.qTot+=qg;}
  S.tPlay+=dt;
  if(!isFinite(S.mass))S.mass=1;
+ /* garde-fou doux : une masse qui saute de plus de x40 en une image est
+    ramenée. Le plancher de 1e6 laisse passer tous les gains normaux. */
+ if(!wasMG&&!boom&&MG.ph===0&&prevMass>0&&S.mass>prevMass*40+1e6)S.mass=prevMass*40+1e6;
+ prevMass=S.mass;
  if(S.mass<=0){S.mass=0;if(!boom)implode(true);}
  /* filet de sécurité : une explosion bloquée ne gèle jamais la partie */
  if(boom&&performance.now()-boom.t0>6500){boom=null;if(!bhBirth)startBhBirth();}
@@ -4834,6 +4902,7 @@ function tick(now){
  var si=stageOf(S.mass);
  if(si>S.maxStage)S.maxStage=si;
  if(si>S.cdx)S.cdx=si;
+ if(si>=STAGES.length-1&&!S.fin){S.fin=1;toast('🏁 Dernier palier atteint : '+STAGES[si].n,1);}
  if(si!==lastSt){
   startStageTrans(si>lastSt?1:-1,lastSt,si);
   var snEl=$('stageName');
@@ -4888,7 +4957,7 @@ function tick(now){
  /* pastille Compétences : une compétence est payable tout de suite */
  var skd=$('skDot');
  if(skd){
-  var skMin=Math.min(skillCost(BAL.qoCost),skillCost(BAL.qeCost),skillCost(BAL.dtCost),skillCost(BAL.sondeCost),skillCost(BAL.giftCost));
+  var skMin=Math.min(skillCost(BAL.qoCost),skillCost(BAL.qeCost),skillCost(BAL.dtCost),sondeCostNow(),skillCost(BAL.giftCost));
   var skPay=S.anti>=skMin&&!(qo&&qo.ph===0);
   if(skPay){skd.style.display='inline-block';skd.textContent='!';}else skd.style.display='none';
  }
