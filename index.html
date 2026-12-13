@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.8.0',sha:'91b40937a4b1b14c391e4345b5e212c0139525631faac4348e45684f10aaa1de',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.9.0',sha:'e6ad9ffac972524980264a320174726c811179d8b1214df8ab33a0f6b373e024',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -212,6 +212,30 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b0418;font-family:'T
 #treeInfo .tiCost{flex:1;font-weight:900;font-size:13px;color:#ffe066}
 #treeInfo .tiClose{position:absolute;top:10px;right:10px;width:32px;height:32px;border:3px solid #000;border-radius:10px;background:#3b1670;color:#fff;font-weight:900;text-align:center;line-height:26px;padding:0}
 .tab .dot{display:inline-block;min-width:15px;padding:0 3px;margin-left:2px;background:#ffd84a;color:#2a1200;border-radius:8px;font-size:9px;font-weight:900;border:2px solid #000;vertical-align:1px}
+/* ===== LOT 4 : confort d'affichage ===== */
+#saveDot{position:absolute;left:8px;top:8px;font-size:12px;line-height:1;color:#8dffb0;opacity:0;pointer-events:none;transition:opacity .18s ease;text-shadow:0 1px 0 #000}
+#saveDot.on{opacity:.95}
+#app.lefty .card .btn{order:-1}
+#app.dark #panel{background:#120722}
+#app.dark .card{background:linear-gradient(#3b1670,#27104d);filter:brightness(.94)}
+#app.cardsL .card{padding:14px;margin-bottom:13px}
+#app.cardsL .card .tx b{font-size:15px}
+#app.cardsL .card .tx span{font-size:12.5px;line-height:1.45}
+#app.noanim *{transition:none!important;animation:none!important}
+#app.hand #handle{order:6}
+#app.hand #panel{order:7}
+#app.hand .tabs{order:8;flex:0 0 auto}
+#app.hand:not(.collapsed) #panel{height:34%}
+#app.hand #stage{min-height:0}
+.sumBar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0 0 9px}
+.sumBar .sm{background:#1a0933;border:2.5px solid #000;border-radius:10px;padding:3px 6px;box-shadow:inset 0 2px 0 #5b2aa3;min-width:0}
+.sumBar .sm small{display:block;font-size:8.5px;font-weight:800;color:#c9a6ff;letter-spacing:.4px;line-height:1.2}
+.sumBar .sm b{display:block;font-size:12px;color:#fff;text-shadow:0 2px 0 #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.sumBar .sm b.up{color:#8dffb0}
+.sumBar .sm b.down{color:#ff8ab0}
+.qinput{width:100%;margin:0 0 9px;padding:8px 10px;background:#120722;border:3px solid #000;border-radius:11px;color:#f3e8ff;font:inherit;font-size:12px;box-shadow:inset 0 2px 0 #3b1670}
+.favbtn{float:right;margin-left:6px;font-size:15px;line-height:1;color:#ffd84a;padding:0 2px;text-shadow:0 1px 0 #000}
+.ratio{display:block;margin-top:3px;font-size:9px;font-weight:800;color:#9fe8c0;letter-spacing:.2px}
 input[type=range]{-webkit-appearance:none;appearance:none;height:24px;background:transparent;flex:0 0 96px;padding:0}
 input[type=range]::-webkit-slider-runnable-track{height:10px;background:#0a0418;border:2px solid #000;border-radius:6px}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:linear-gradient(#9af0ff,#3bb4d6);border:2px solid #000}
@@ -259,6 +283,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 <div id="upd"><span id="updTxt">Mise à jour disponible</span><button id="updGo" type="button">INSTALLER</button><button id="updNo" type="button" aria-label="Plus tard">✕</button></div>
   <canvas id="cv"></canvas>
   <div id="stageName"></div>
+  <div id="saveDot">●</div>
   <div id="boostChip"></div>
   <div id="harmChip"></div>
   <div id="zoomInfo"></div>
@@ -441,7 +466,7 @@ var BAL={
 };
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,sv:7,sondeN:0,fin:0,
- q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,
+ q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -963,12 +988,18 @@ function sanitize(d){
   s.tPlay=num(d.tPlay,0,0,1e12);
   s.ct=(d.ct&&typeof d.ct==='object'&&d.ct.r&&d.ct.r.length===3)?d.ct:null;
   s.ach=(d.ach&&typeof d.ach==='object')?d.ach:{};
-  s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1,hud:1,pal:0},(d.opt&&typeof d.opt==='object')?d.opt:{});
+  s.opt=Object.assign({vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1,hud:1,pal:0,lefty:0,cards:0,dark:0,noanim:0,hand:0,tapLock:0,discreet:0},(d.opt&&typeof d.opt==='object')?d.opt:{});
   s.opt.ntf=Math.round(num(s.opt.ntf,2,0,2));
   s.opt.parts=Math.round(num(s.opt.parts,2,0,2));
   s.opt.panel=s.opt.panel?1:0;
   s.opt.hud=Math.round(num(s.opt.hud,1,0,2));
   s.opt.pal=s.opt.pal?1:0;
+  /* réglages de confort (lot 4) : tout est binaire sauf rien */
+  ['lefty','cards','dark','noanim','hand','tapLock','discreet'].forEach(function(k){s.opt[k]=s.opt[k]?1:0;});
+  /* favoris : 3 identifiants au plus, sans doublon */
+  if(!Array.isArray(s.fav))s.fav=[];
+  s.fav=s.fav.filter(function(v,i,a){return typeof v==='string'&&a.indexOf(v)===i;}).slice(0,3);
+  if(!s.help||typeof s.help!=='object')s.help={};
   return s;
 }
 function loadSave(){
@@ -2020,6 +2051,14 @@ function drawHole(r,st,col){
   ctx.beginPath();ctx.arc(ax,ay,Math.max(1,r*0.022),0,6.283);ctx.fill();
  }
  ctx.restore();
+ /* anneau de progression du palier, autour de l'horizon */
+ if(!S.fin){
+  var prg=progress(S.mass,si);
+  ctx.beginPath();ctx.arc(cx,cy,r*1.45,0,6.283);
+  ctx.lineWidth=Math.max(1,r*0.02);ctx.strokeStyle='rgba(255,255,255,0.10)';ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,r*1.45,-1.5708,-1.5708+6.2832*prg);
+  ctx.lineWidth=Math.max(2,r*0.045);ctx.strokeStyle=H(150,100,72,0.85);ctx.stroke();
+ }
  /* lentille gravitationnelle : la lumière du fond se courbe au-dessus de
     l'horizon et forme un croissant fin, la vraie signature d'un trou noir */
  ctx.save();ctx.globalCompositeOperation='lighter';
@@ -3714,8 +3753,15 @@ function save(){
  /* 4 Mo : au-delà, le navigateur peut refuser l'écriture. On prévient au
     lieu de laisser la sauvegarde échouer en silence. */
  if(raw.length>4*1024*1024){saveFailOnce();return;}
- try{localStorage.setItem(KEY,raw);saveFail=false;}
+ try{localStorage.setItem(KEY,raw);saveFail=false;flashSave();}
  catch(e){saveFailOnce();}
+}
+/* Témoin de sauvegarde : une pastille verte clignote à chaque écriture. */
+function flashSave(){
+ var d=$('saveDot');if(!d)return;
+ d.className='on';
+ clearTimeout(flashSave.t);
+ flashSave.t=setTimeout(function(){d.className='';},700);
 }
 function floatTxt(txt,crit,x,y){
  var st=$('stage');
@@ -4111,6 +4157,12 @@ function mgTick(dt){
 }
 
 function tap(e){
+ /* anti-double tap : un seul tap toutes les 80 ms si l'option est active */
+ if(S.opt.tapLock){
+  var nt=performance.now();
+  if(tap.lt&&nt-tap.lt<80)return;
+  tap.lt=nt;
+ }
  var r=$('stage').getBoundingClientRect();
  var x=e.clientX-r.left,y=e.clientY-r.top;
  /* mini-jeux sur la vraie scène : le geste va au mini-jeu */
@@ -4234,8 +4286,17 @@ function card(u,l,cur,budget,opt){
    if(nx&&nx!==now)body+='<span class="nxt">→ puis : '+nx+'</span>';
   }
  }
+ /* comparateur : gain du niveau suivant rapporté à son coût en masse */
+ if(cur==='mass'&&!maxed&&q.n===1){
+  var g1=lastNum(now),g2=lastNum(nextEffect(cur,u,l));
+  if(g1>0&&g2>g1){
+   var pc=(g2-g1)/g1*100,sh=q.cost/Math.max(1,S.mass)*100;
+   var fr=function(v,n){return v.toFixed(n).replace('.',',');};
+   if(sh>0)body+='<span class="ratio">+'+fr(pc,1)+' % · coût '+(sh<0.01?'&lt;0,01':fr(sh,2))+' % masse · ×'+fr(pc/sh,1)+'</span>';
+  }
+ }
  return '<div class="card'+(maxed?' maxed':'')+(free?' gift':'')+(opt.compact?' pc':'')+'"><div class="ic">'+u.ic+'</div>'+
-  '<div class="tx"><b>'+u.n+tag+' <i>'+(u.max?('niv. '+l+'/'+u.max):('niv. '+l))+'</i></b>'+body+'</div>'+
+  '<div class="tx"><span class="favbtn" data-fav="'+u.id+'">'+(isFav(u.id)?'★':'☆')+'</span><b>'+u.n+tag+' <i>'+(u.max?('niv. '+l+'/'+u.max):('niv. '+l))+'</i></b>'+body+'</div>'+
   '<div class="btn '+(cur==='mass'?'':'star ')+(can?'':'off')+'" data-id="'+u.id+'" data-cur="'+cur+'"'+(maxed?' data-maxed="1"':'')+'>'+label+(maxed||free?'':suf)+'</div></div>';
 }
 function skillCard(id,ic,n,cost,desc,active){
@@ -4306,9 +4367,13 @@ var QG=[
 function render(){
  var h='',i;
  if(tab==='up'){
+  h+=summaryBar();
+  h+=awayCard();
   h+=bulkBar();
-  h+='<div class="row2"><div class="btn star" id="allBuy">TOUT ACHETER</div></div>';
+  h+='<input id="upq" class="qinput" type="text" placeholder="Chercher une amélioration…" value="'+qUp.replace(/"/g,'&quot;')+'">';
+  h+='<div class="row2"><div class="btn star" id="allBuy">TOUT ACHETER</div><div class="btn" id="lastBuy">RACHAT</div></div>';
   if(S.fin)h+='<div class="card"><div class="ic">🏁</div><div class="tx"><b>Dernier palier atteint</b><span>Tu es au bout du contenu actuel. Les prochaines mises à jour ajoutent des paliers ; ta progression reste.</span></div></div>';
+  h+=favSection();
   h+=sect('Améliorations','masse '+fmt(S.mass));
   h+='<div class="hint">Maintiens 0,5 s un bouton d\'achat pour prendre le maximum possible.</div>';
   if(S.gift)h+='<div class="card gift"><div class="ic">🎁</div><div class="tx"><b>Cadeau stellaire</b><span>Touche une amélioration de masse : elle est offerte (1 niveau).</span></div><div class="btn red" data-skill="gift">ANNULER</div></div>';
@@ -4316,11 +4381,13 @@ function render(){
   h+=sect('Instabilité','risque / récompense');
   h+='<div class="hint">Chaque tap chauffe la barre : plus elle monte, plus tu gagnes (jusqu\'à x1,6). À 100 %, tu perds 25 % de masse. PURGER refroidit.</div>';
  }else if(tab==='lab'){
+  h+=summaryBar();
   h+=bulkBar();
   h+=sect('Poussière d\'étoiles',fmt(S.dust)+' ✨','gold');
   h+='<div class="hint">Elle survit aux implosions. Un effondrement cosmique la remet à zéro : dépense-la avant.</div>';
   h+=groupedCards(DUST,dl,'dust',S.dust,DUSTG);
  }else if(tab==='sk'){
+  h+=summaryBar();
   var ql=qeLeft();
   h+=sect('Compétences','antimatière ⚛️','ice');
   h+='<div class="card"><div class="ic">⚛️</div><div class="tx"><b>'+fmt(S.anti)+' antimatière</b><span>Monnaie des compétences : détruis les corps célestes errants (+1 ⚛️, +2 ⚛️ pour une galaxie). '+S.bodies+' corps détruits au total.</span></div></div>';
@@ -4348,6 +4415,7 @@ function render(){
   h+=skillCard('invoque','👑','Invocation de palier',ivc,'Invoque tout de suite un trou noir de palier, une fois toutes les '+BAL.invokeCd+' s. Pratique quand la scène est vide.',false);
   h+='<div class="hint">Les compétences se paient en antimatière, gagnée sur les corps célestes errants. Le prix reste affiché sur chaque bouton.</div>';
  }else if(tab==='ach'){
+  h+=summaryBar();
   h+=sect('Succès',achCount()+' / '+ACH.length,'gold');
   h+='<div class="card"><div class="tx"><b>Succès : '+achCount()+' / '+ACH.length+'</b><span>+2% de production par succès · +4% par palier atteint · bonus total x'+gMul().toFixed(2)+'</span></div></div>';
   ctDay();
@@ -4388,6 +4456,18 @@ function render(){
   h+='<div class="card"><div class="ic">🔠</div><div class="tx"><b>Taille du HUD <i>'+HUDN[S.opt.hud|0]+'</i></b><span>Chiffres de la masse et du rayonnement. « Grand » aide sur les petits écrans.</span></div><div class="btn wide" id="setHud">'+HUDN[S.opt.hud|0]+'</div></div>';
   h+=sect('Confort de jeu','sauvegardé');
   h+='<div class="card"><div class="ic">📐</div><div class="tx"><b>Panneau d\'améliorations</b><span>Le replier agrandit la vue du trou noir. Tu peux aussi utiliser la flèche au-dessus du panneau.</span></div><div class="btn" id="setPanel">'+(S.opt.panel?'REPLIER':'DÉPLIER')+'</div></div>';
+  h+=sect('Confort avancé','affichage et mains');
+  [['lefty','Mode gaucher','Les boutons d\'achat passent à gauche de la carte, sous le pouce gauche.'],
+   ['cards','Grandes cartes','Plus d\'espace et de texte : plus facile à lire sur un téléphone.'],
+   ['dark','Panneau sombre','Fond plus foncé, moins de lumière le soir.'],
+   ['noanim','Animations réduites','Coupe les transitions et les animations d\'interface.'],
+   ['hand','Onglets en bas','La barre d\'onglets passe sous le panneau, à portée de pouce.'],
+   ['discreet','Mode discret','Remplace la masse et le record par des points, pour filmer ton écran.']
+  ].forEach(function(o){
+   h+='<div class="card"><div class="tx"><b>'+o[1]+'</b><span>'+o[2]+'</span></div><div class="'+bcls(o[0])+'" data-opt="'+o[0]+'">'+btxt(o[0])+'</div></div>';
+  });
+  h+='<div class="card"><div class="ic">⌨️</div><div class="tx"><b>Raccourcis clavier</b><span>Espace ou entrée : taper · I : imploser · P : purger la chaleur · 1 à 7 : changer d\'onglet.</span></div></div>';
+  h+='<div class="row2"><div class="btn" id="setCopy">COPIER MES STATS</div></div>';
   h+='<div class="card"><div class="ic">🌙</div><div class="tx"><b>Palette nuit profonde</b><span>Couleurs moins saturées, plus reposantes pour les longues sessions.</span></div><div class="'+bcls('pal')+'" data-opt="pal">'+btxt('pal')+'</div></div>';
   h+=sect('Données','sauvegarde locale');
   h+='<div class="card"><div class="tx"><b>Sauvegarde automatique</b><span>'+Math.round(raw.length/1024)+' Ko sur 4096 Ko · enregistrée sur cet appareil toutes les 5 s. Au-delà de 4 Mo, l\'écriture est refusée pour ne pas bloquer le jeu.</span></div></div>';
@@ -4705,7 +4785,92 @@ function hardReset(){
  vib([40,40,80]);
 }
 
-var OPTNAME={vib:'Vibrations',fx:'Effets visuels',auto:'Auto-achat',confirm:'Confirmation',wake:'Écran éveillé',pal:'Palette nuit'};
+var OPTNAME={vib:'Vibrations',fx:'Effets visuels',auto:'Auto-achat',confirm:'Confirmation',wake:'Écran éveillé',pal:'Palette nuit',lefty:'Mode gaucher',cards:'Grandes cartes',dark:'Panneau sombre',noanim:'Animations réduites',hand:'Onglets en bas',tapLock:'Anti-double tap',discreet:'Mode discret'};
+/* Recherche d'améliorations : filtre visuel, sans reconstruire la liste. */
+var qUp='',lastBought=null;
+function lastNum(s){var m=String(s).match(/[0-9]+(?:[.,][0-9]+)?/g);if(!m||!m.length)return NaN;return parseFloat(m[m.length-1].replace(',','.'));}
+function isFav(id){return (S.fav||[]).indexOf(id)>=0;}
+function summaryBar(){
+ var si=stageOf(S.mass),pr=Math.round(progress(S.mass,si)*100);
+ var net=autoVal()-lossRate();
+ var best=null,bc=1e300,j;
+ for(j=0;j<UPS.length;j++){
+  var u=UPS[j],l=lv(u.id);
+  if(u.max&&l>=u.max)continue;
+  var c=bulkCost(u,l,1).cost;
+  if(c>0&&c<bc){bc=c;best=u;}
+ }
+ return '<div class="sumBar">'+
+  '<div class="sm"><small>NET</small><b class="'+(net>=0?'up':'down')+'">'+(net>=0?'+':'−')+fmt(Math.abs(net))+'/s</b></div>'+
+  '<div class="sm"><small>PALIER</small><b>'+(S.fin?'fin':pr+' %')+'</b></div>'+
+  '<div class="sm"><small>PROCHAIN ACHAT</small><b>'+(best?fmt(bc):'—')+'</b></div></div>';
+}
+function favSection(){
+ var f=S.fav||[];if(!f.length)return '';
+ var h='<div class="sect"><b>Favoris</b><span>'+f.length+'/3</span></div>',i,j;
+ for(i=0;i<f.length;i++){
+  for(j=0;j<UPS.length;j++)if(UPS[j].id===f[i])h+=card(UPS[j],lv(UPS[j].id),'mass',S.mass,{});
+ }
+ return h;
+}
+function awayCard(){
+ var a=S.away;if(!a)return '';
+ var mins=Math.max(1,Math.round(a.s/60));
+ return '<div class="card pc"><div class="ic">🌙</div><div class="tx"><b>Bon retour <i>'+mins+' min d\'absence</i></b><span>Le trou noir a avalé '+fmt(a.g)+' de masse pendant ce temps.</span></div><div class="btn" data-away="1">OK</div></div>';
+}
+function buyLast(){
+ if(!lastBought)return toast('Aucun achat précédent dans cette partie');
+ buy('mass',lastBought,1);
+}
+function copyStats(){
+ var t='Singularity 2 v'+((window.S2BH_UPD&&window.S2BH_UPD.ver)||'?')+' · palier '+STAGES[S.maxStage].n+' · masse '+fmt(S.mass)+' · record '+fmt(S.record)+' · implosions '+S.imp+' · effondrements '+S.cosm+' · boss '+S.bossK+' · éclats '+S.shards;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(t).then(function(){toast('📋 Statistiques copiées',1);},function(){toast('Copie refusée par le navigateur',1);});
+ }else toast('Copie non disponible ici',1);
+}
+/* Aide contextuelle : une bulle par onglet, une seule fois. */
+var TIPS={
+ up:'Tape le trou noir pour gagner de la masse. Maintiens un bouton 0,5 s pour acheter le maximum.',
+ pr:'IMPLOSER donne de la poussière. EFFONDRER donne des éclats et des jetons.',
+ lab:'La poussière survit aux implosions. Dépense-la avant un effondrement.',
+ sk:'Les compétences se paient en antimatière, gagnée sur les corps errants.',
+ ach:'Les succès se valident tout seuls quand tu joues.',
+ bal:'Les paliers suivent la masse record. Chaque nouveau palier peut amener un boss.',
+ set:'Chaque réglage s\'applique tout de suite et reste enregistré.'
+};
+function helpTip(t){
+ if(!TIPS[t])return;
+ if(!S.help)S.help={};
+ if(S.help[t])return;
+ S.help[t]=1;save();
+ setTimeout(function(){toast('💡 '+TIPS[t],1);},300);
+}
+/* Recherche : on masque les cartes, la liste n'est pas reconstruite. */
+function filterCards(q){
+ q=(q||'').toLowerCase().trim();
+ var cs=document.querySelectorAll('#panel .card'),i,c,t;
+ for(i=0;i<cs.length;i++){
+  c=cs[i];
+  if(c.getAttribute('data-away'))continue;
+  t=(c.textContent||'').toLowerCase();
+  c.style.display=(!q||t.indexOf(q)>=0)?'':'none';
+ }
+}
+document.addEventListener('input',function(e){
+ if(e.target&&e.target.id==='upq'){qUp=e.target.value;filterCards(qUp);}
+});
+document.addEventListener('focusout',function(e){
+ if(e.target&&e.target.id==='upq')setTimeout(function(){qUp='';render();},120);
+});
+/* Classes d'affichage pilotées par les réglages de confort. */
+function applyLook(){
+ var a=$('app');if(!a)return;
+ a.classList.toggle('lefty',!!S.opt.lefty);
+ a.classList.toggle('cardsL',!!S.opt.cards);
+ a.classList.toggle('dark',!!S.opt.dark);
+ a.classList.toggle('noanim',!!S.opt.noanim);
+ a.classList.toggle('hand',!!S.opt.hand);
+}
 /* Palette nuit : un filtre CSS sur le canvas, pas une retouche du dessin. */
 function applyPalette(){
  var c=$('cv');if(!c)return;
@@ -4718,6 +4883,7 @@ function setOpt(k,b){
  toast((OPTNAME[k]||k)+' : '+(S.opt[k]?'ON':'OFF'),1);
  if(k==='wake')applyWake();
  if(k==='pal')applyPalette();
+ if(k==='lefty'||k==='cards'||k==='dark'||k==='noanim'||k==='hand')applyLook();
  if(k==='fx'&&!S.opt.fx){parts.length=0;suctionP.length=0;absorbP.length=0;pulse=0;warp=0;}
  if(k==='vib'&&S.opt.vib)vib(20);
 }
@@ -4811,7 +4977,7 @@ document.addEventListener('pointermove',function(e){
  if(holdT&&(Math.abs(e.clientX-holdX)>12||Math.abs(e.clientY-holdY)>12))cancelHold();
 });
 document.addEventListener('click',function(e){
- var b=e.target.closest?e.target.closest('.btn,.bck,.pt,.sect.acc'):null;if(!b)return;
+   var b=e.target.closest?e.target.closest('.btn,.bck,.pt,.sect.acc,.favbtn'):null;if(!b)return;
  if(holdFired){holdFired=false;return;}
  if(b.getAttribute('data-blocked')){
   if(b.getAttribute('data-blocked')==='cosm')toast('Effondrement : il faut '+fmt(cosmQuota())+' de masse record',1);
@@ -4836,6 +5002,17 @@ document.addEventListener('click',function(e){
   toast('🔄 Marché noir : +'+BAL.marketRate+' ✨',1);
   render();save();return;
  }
+ if(b.getAttribute('data-fav')){
+  var fid=b.getAttribute('data-fav');
+  if(!S.fav)S.fav=[];
+  var fk=S.fav.indexOf(fid);
+  if(fk>=0)S.fav.splice(fk,1);
+  else{if(S.fav.length>=3)S.fav.shift();S.fav.push(fid);toast('⭐ Favori épinglé ('+S.fav.length+'/3)',1);}
+  vib(12);render();save();return;
+ }
+ if(b.getAttribute('data-away')){S.away=null;render();save();return;}
+ if(b.id==='setCopy'){copyStats();return;}
+ if(b.id==='lastBuy'){buyLast();return;}
  if(b.getAttribute('data-opt')){setOpt(b.getAttribute('data-opt'),b);return;}
  if(b.getAttribute('data-pop')){cyclePop();return;}
  if(b.getAttribute('data-parts')){cycleParts();return;}
@@ -4855,7 +5032,10 @@ document.addEventListener('click',function(e){
  if(b.getAttribute('data-bulk')){S.bulk=parseInt(b.getAttribute('data-bulk'),10)||1;save();render();return;}
  if(b.getAttribute('data-prsec')){prSec=b.getAttribute('data-prsec');render();$('panel').scrollTop=0;return;}
  if(b.getAttribute('data-grp')){var gk=b.getAttribute('data-grp');prOpen[gk]=!prOpen[gk];render();return;}
- if(b.getAttribute('data-id'))buy(b.getAttribute('data-cur')||'mass',b.getAttribute('data-id'));
+ if(b.getAttribute('data-id')){
+  if((b.getAttribute('data-cur')||'mass')==='mass')lastBought=b.getAttribute('data-id');
+  buy(b.getAttribute('data-cur')||'mass',b.getAttribute('data-id'));
+ }
 });
 /* ===== Arbre de compétences : rendu, navigation (pan / pinch), achats ===== */
 var treeBuilt=false,treeFitted=false,tv={x:0,y:0,s:1};
@@ -5038,7 +5218,7 @@ for(var ti=0;ti<tabs.length;ti++){(function(t){t.addEventListener('click',functi
  t.classList.add('on');
  if(tt==='tree'){openTree();return;}
  if(!S.opt.panel){S.opt.panel=1;applyPanel(true);save();}
- tab=tt;render();
+ tab=tt;render();helpTip(tt);
 });})(tabs[ti]);}
 $('handle').addEventListener('click',togglePanel);
 /* Raccourcis clavier (bureau) : espace ou entrée tape au centre, 1 à 7 changent d'onglet. */
@@ -5050,6 +5230,11 @@ document.addEventListener('keydown',function(e){
   tap({clientX:W/2,clientY:H_/2,preventDefault:function(){}});
   return;
  }
+ if(e.key==='i'||e.key==='I'){
+  if(dustGain()>0)implode(false);else toast('Quota d\'implosion non atteint : '+fmt(quotaNow())+' de masse record',1);
+  return;
+ }
+ if(e.key==='p'||e.key==='P'){purgeHeat();return;}
  var n=parseInt(e.key,10);
  if(n>=1&&n<=7){var tl2=document.querySelectorAll('.tab');if(tl2[n-1])tl2[n-1].click();}
 });
@@ -5252,7 +5437,7 @@ function tick(now){
  /* HUD */
  var nx=STAGES[si+1],pr=progress(S.mass,si),pct=Math.floor(pr*100);
  var lr=lossRate();
- $('mass').textContent=fmt(S.mass);
+ $('mass').textContent=S.opt.discreet?'•••':fmt(S.mass);
  /* production nette : accrétion moins rayonnement, avec la tendance */
  var msub=$('massSub');
  if(msub){
@@ -5275,7 +5460,7 @@ function tick(now){
  $('stageName').innerHTML=STAGES[si].n+(combo>=5?'  🔥x'+combo:'')+(nx?'<br><small style="font-size:11px;font-weight:700">'+pct+'% vers '+nx.n+'</small>':'');
    $('zoomInfo').textContent='Champ : '+Math.round(camFrac()*100)+' % · '+(zoomTarget<1?'vue large':'plein cadre');
  var qps=qpsNow();
- $('drain').textContent='Record : '+fmt(S.record)+' · ◈ '+fmt(Math.floor(S.q))+(qps>0?' +'+qps.toFixed(2)+'/s':'')+(eclT>0?' · 🌑 '+Math.ceil(eclT)+'s':(eclWait<40?' · 🌑 dans '+Math.ceil(eclWait)+'s':''));
+ $('drain').textContent='Record : '+(S.opt.discreet?'•••':fmt(S.record))+' · ◈ '+fmt(Math.floor(S.q))+(qps>0?' +'+qps.toFixed(2)+'/s':'')+(eclT>0?' · 🌑 '+Math.ceil(eclT)+'s':(eclWait<40?' · 🌑 dans '+Math.ceil(eclWait)+'s':''));
  $('barfill').style.width=(nx?pct:100)+'%';
  $('barfill').style.background='linear-gradient(90deg,'+H(dc[0],dc[1],dc[2]-12,1)+','+H(dc[0],dc[1],dc[2]+8,1)+')';
  var hb=$('heatbar'),hf=$('heatfill'),ht=$('heatTxt'),hbt=$('heatBtn');
@@ -5322,7 +5507,7 @@ function tick(now){
   acc=0;
   ctDay();
   for(var i=0;i<ACH.length;i++){var A=ACH[i];if(!S.ach[A.id]&&A.f()){S.ach[A.id]=1;toast('🏆 Succès : '+A.n+' (+2%)',1);vib([40,40,40]);}}
-  if(tab!=='set'&&!holdT)render();
+  if(tab!=='set'&&!holdT&&!(document.activeElement&&document.activeElement.id==='upq'))render();
  }
  requestAnimationFrame(tick);
 }
@@ -5344,7 +5529,7 @@ if(S.t){
   var net=Math.max(0,(prod-lr)*away*(1+pkSum('gOffline'))*(1+BAL.qOff*qt('qOff')+0.15*rlN('rOff')));
   /* plafond : une absence ne remplace jamais une session de jeu */
   net=Math.min(net,Math.max(1,autoVal())*7200*1.5);
-  if(net>0){gain(net);setTimeout(function(){toast('Absence de '+dur(away)+' : +'+fmt(net)+' de masse',1);},700);}
+  if(net>0){gain(net);S.away={s:Math.round(away),g:net};setTimeout(function(){toast('Absence de '+dur(away)+' : +'+fmt(net)+' de masse',1);},700);}
  }
 }
 lastSt=stageOf(S.mass);
@@ -5353,6 +5538,7 @@ applyPanel(!!S.opt.panel);
 applyParts();
 applyHudSize();
 applyPalette();
+applyLook();
 startBhBirth();
 render();requestAnimationFrame(frame);requestAnimationFrame(tick);
 });
