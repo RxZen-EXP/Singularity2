@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.11.0',sha:'566c3549f440edf092cef8c4755202fcd6ad427152715a55afc39b22c08b3491',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.12.0',sha:'65aff658862a3400f53dc7e0820e4e53caa6ef0e6e19bc0f33c5c099d7790ee9',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -466,7 +466,7 @@ var BAL={
 };
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,sv:7,sondeN:0,fin:0,
- q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},xp:0,lvl:1,dr:0,log:[],loot:null,art:{},frag:0,artAlt:0,artN:0,ms:0,chest:null,btap:0,bRate:0,
+ q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},xp:0,lvl:1,dr:0,log:[],loot:null,art:{},frag:0,artAlt:0,artN:0,ms:0,chest:null,btap:0,bRate:0,arenaN:0,arenaBest:0,arenaCd:0,arenaBuff:0,
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -1021,6 +1021,11 @@ function sanitize(d){
   s.chest=(d.chest&&typeof d.chest==='object')?{d:String(d.chest.d||'').slice(0,12),st:Math.floor(num(d.chest.st,0,0,7))}:null;
   s.btap=num(d.btap,0,0,1e300);
   s.bRate=num(d.bRate,0,0,1e300);
+  /* lot 7 : arène (compteurs et recharges, relus depuis d.*) */
+  s.arenaN=Math.floor(num(d.arenaN,0,0,1e9));
+  s.arenaBest=Math.floor(num(d.arenaBest,0,0,3));
+  s.arenaCd=num(d.arenaCd,0,0,Date.now()+120000);
+  s.arenaBuff=num(d.arenaBuff,0,0,Date.now()+120000);
   return s;
 }
 function loadSave(){
@@ -1107,7 +1112,7 @@ function cleanAch(){
 }
 cleanAch();
 function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
-function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul()*wxRankMul()*artMul()*(1+artBonus('stage')*S.maxStage);}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul()*wxRankMul()*artMul()*(1+artBonus('stage')*S.maxStage)*arenaMul();}
 
 /* ----- Combo : plafonné, et il retombe quand on arrête ----- */
 var combo=0,comboT=0;
@@ -4239,6 +4244,174 @@ function importSave(){
  }catch(e){toast('Code invalide');}
 }
 
+/* =====================================================================
+   LOT 7 — L'ARÈNE DES OMBRES (points 75 à 86)
+   75 accès · 76 trois vagues · 77 PV à l'échelle de la frappe · 78 minuteur
+   79 récompense par vague · 80 butin de victoire · 81 échec sans perte
+   82 meilleure vague · 83 cuirassée · 84 fuyante · 85 régénérante
+   86 bonus de +8 % pendant 30 s après une victoire.
+   L'arène est un état transitoire (ARN). Seuls les compteurs et la recharge
+   passent dans la sauvegarde. Aucune masse n'est retirée, jamais.
+   ===================================================================== */
+var ARN={ph:0,wave:0,t:0,dl:0,list:[]};
+var ARN_WAVES=3,ARN_TIME=24,ARN_N=3,ARN_CD=90000,ARN_CD_FAIL=60000,ARN_BUFF=30000;
+
+function arenaUnlocked(){return (S.maxStage||0)>=1||(S.bossK||0)>=1;}
+function arenaCdLeft(){return Math.max(0,((S.arenaCd||0)-Date.now())/1000);}
+function arenaReady(){return arenaUnlocked()&&ARN.ph===0&&arenaCdLeft()<=0&&!boom;}
+function arenaMul(){return (S.arenaBuff&&Date.now()<S.arenaBuff)?1.08:1;}
+
+function arnSpawn(w){
+ var types=['normal','armored'],i;
+ if(w>=2)types.push('runner');
+ if(w>=3)types.push('regen');
+ /* PV calés sur la frappe réelle : un build « tap » n'est pas puni. */
+ var base=Math.max(6,tapVal()*3.2*(1+0.45*(w-1))),m=Math.min(W,H_);
+ ARN.t=ARN_TIME;ARN.list=[];
+ for(i=0;i<ARN_N;i++){
+  var ty=types[Math.floor(Math.random()*types.length)];
+  var hp=base*(ty==='armored'?2:(ty==='runner'?0.65:(ty==='regen'?1.2:1)));
+  var a=Math.random()*6.283,rr=m*(0.24+Math.random()*0.12);
+  ARN.list.push({ty:ty,hp:hp,max:hp,
+   x:W/2+Math.cos(a)*rr,y:H_/2+Math.sin(a)*rr*0.7,
+   r:Math.max(14,m*0.045),a:a,sp:ty==='runner'?0.9:0.25,
+   ph:Math.random()*6.283,hit:0,dead:0});
+ }
+}
+
+function arenaStart(){
+ if(!arenaUnlocked())return toast('Arène : atteins le palier 2 pour ouvrir la porte');
+ if(ARN.ph)return toast('Arène déjà en cours');
+ if(arenaCdLeft()>0)return toast('Arène en recharge : '+Math.ceil(arenaCdLeft())+' s');
+ ARN.ph=1;ARN.wave=1;ARN.dl=0;arnSpawn(1);
+ toast('⚔️ Arène : vague 1/3 — détruis les trois ombres',1);
+ vib([40,40,80]);jlog('Arène : entrée');render();save();
+}
+
+function arnWin(){
+ ARN.ph=0;ARN.list=[];
+ S.arenaN=(S.arenaN||0)+1;
+ S.arenaBest=ARN_WAVES;
+ S.shards+=2;S.frag=(S.frag||0)+12;S.q+=3;
+ S.arenaCd=Date.now()+ARN_CD;S.arenaBuff=Date.now()+ARN_BUFF;
+ toast('🏆 Arène terminée ! +2 ✴️ · +12 ✧ · +3 ◈ · gains +8 % pendant 30 s',1);
+ jlog('Arène terminée : 3 vagues');
+ vib([60,40,90]);render();save();
+}
+function arnFail(m){
+ ARN.ph=0;ARN.list=[];
+ S.arenaCd=Date.now()+ARN_CD_FAIL;
+ toast('💀 Arène perdue ('+m+') — aucune masse perdue',1);
+ jlog('Arène perdue');
+ render();save();
+}
+
+function arnTick(dt){
+ if(ARN.ph!==1)return;
+ if(boom){arnFail('la scène se déchire');return;}
+ if(ARN.dl>0){
+  ARN.dl-=dt;
+  if(ARN.dl<=0){
+   ARN.wave++;
+   if(ARN.wave>ARN_WAVES){arnWin();return;}
+   arnSpawn(ARN.wave);
+   toast('⚔️ Vague '+ARN.wave+'/'+ARN_WAVES,1);
+  }
+  return;
+ }
+ ARN.t-=dt;
+ var i,s,alive=0,m=Math.min(W,H_);
+ for(i=0;i<ARN.list.length;i++){
+  s=ARN.list[i];
+  if(s.dead)continue;
+  alive++;
+  s.a+=dt*s.sp;s.ph+=dt;
+  s.x=W/2+Math.cos(s.a)*m*0.30;
+  s.y=H_/2+Math.sin(s.a*1.3+s.ph)*m*0.22;
+  if(s.ty==='regen')s.hp=Math.min(s.max,s.hp+s.max*0.04*dt);
+  if(s.hit>0)s.hit=Math.max(0,s.hit-dt*3);
+ }
+ if(alive===0){
+  S.dust+=1+ARN.wave;S.q+=1;
+  S.arenaBest=Math.max(S.arenaBest||0,ARN.wave);
+  toast('⚔️ Vague '+ARN.wave+' nettoyée : +'+(1+ARN.wave)+' ✨ · +1 ◈',1);
+  if(ARN.wave>=ARN_WAVES){arnWin();return;}
+  ARN.dl=1.4;
+  return;
+ }
+ if(ARN.t<=0)arnFail('temps écoulé');
+}
+
+function arenaTap(x,y){
+ if(ARN.ph!==1)return false;
+ var i,s;
+ for(i=0;i<ARN.list.length;i++){
+  s=ARN.list[i];
+  if(s.dead)continue;
+  if(Math.hypot(x-s.x,y-s.y)>s.r+26)continue;
+  var hr=dmgHit(tapVal()*0.5),dmg=hr.v;
+  s.hp-=dmg;s.hit=1;
+  burstAt(hr.c?14:7,'#c9a6ff',x,y);floatTxt('-'+fmt(dmg),hr.c,x,y);
+  if(s.hp<=0){
+   s.dead=1;
+   burstAt(24,'#ff8ad0',s.x,s.y);
+   vib([20,20,40]);
+  }
+  return true;
+ }
+ return false;
+}
+
+function arenaDraw(t){
+ if(ARN.ph!==1)return;
+ var i,s,m=Math.min(W,H_);
+ ctx.save();
+ var vg=ctx.createRadialGradient(W/2,H_/2,m*0.30,W/2,H_/2,Math.max(W,H_)*0.70);
+ vg.addColorStop(0,'rgba(10,0,20,0)');
+ vg.addColorStop(1,'rgba(20,0,30,0.34)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,W,H_);
+ for(i=0;i<ARN.list.length;i++){
+  s=ARN.list[i];
+  if(s.dead)continue;
+  var R=s.r*(s.hit>0?1.18:1);
+  var g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,R*1.9);
+  g.addColorStop(0,'rgba(200,150,255,0.55)');
+  g.addColorStop(1,'rgba(90,20,140,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,R*1.9,0,6.283);ctx.fill();
+  ctx.beginPath();ctx.arc(s.x,s.y,R,0,6.283);ctx.fillStyle='#0b0416';ctx.fill();
+  var col=s.ty==='armored'?'#bfe3ff':(s.ty==='runner'?'#ffd27a':(s.ty==='regen'?'#8ef0c0':'#ff9ad0'));
+  ctx.lineWidth=2.4;ctx.strokeStyle=col;ctx.stroke();
+  /* deux yeux : l'ombre se lit comme une créature, pas comme un rond */
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.arc(s.x-R*0.32,s.y-R*0.12,R*0.13,0,6.283);ctx.fill();
+  ctx.beginPath();ctx.arc(s.x+R*0.32,s.y-R*0.12,R*0.13,0,6.283);ctx.fill();
+  var bw=R*2.2,by=s.y-R-9;
+  ctx.fillStyle='#000';ctx.fillRect(s.x-bw/2-1,by-1,bw+2,5);
+  ctx.fillStyle='#ff6aa0';ctx.fillRect(s.x-bw/2,by,bw*Math.max(0,s.hp/s.max),3);
+ }
+ /* bandeau en haut à droite : le nom du palier occupe le centre */
+ var frac=Math.max(0,Math.min(1,ARN.t/ARN_TIME));
+ ctx.fillStyle='rgba(255,140,200,0.85)';ctx.fillRect(0,0,W*frac,3);
+ ctx.fillStyle='rgba(10,2,20,0.62)';ctx.fillRect(W-112,7,104,21);
+ ctx.strokeStyle='rgba(255,140,200,0.60)';ctx.lineWidth=1.5;
+ ctx.strokeRect(W-112,7,104,21);
+ ctx.fillStyle='#ffd7ea';ctx.font='bold 11px Trebuchet MS';ctx.textAlign='center';
+ if(ARN.dl>0)ctx.fillText('V'+(ARN.wave+1)+'/'+ARN_WAVES+' · PRÊTE',W-60,21);
+ else ctx.fillText('V'+ARN.wave+'/'+ARN_WAVES+' · '+Math.max(0,Math.ceil(ARN.t))+' s',W-60,21);
+ ctx.textAlign='start';
+ ctx.restore();
+}
+
+/* ----- Carte d'interface ----- */
+function arenaCard(){
+ if(!arenaUnlocked())return '<div class="card lock"><div class="ic">⚔️</div><div class="tx"><b>Arène des ombres <i>verrouillée</i></b><span>Atteins le palier 2 pour ouvrir la porte de l\'arène.</span></div></div>';
+ var cd=arenaCdLeft(),best=S.arenaBest||0,n=S.arenaN||0;
+ var h='<div class="card pc"><div class="ic">⚔️</div><div class="tx"><b>Arène des ombres <i>vague max '+best+'/3 · '+n+' victoire'+(n>1?'s':'')+'</i></b><span>Trois vagues de trois ombres, '+ARN_TIME+' s par vague. Cuirassée : deux fois plus résistante. Fuyante : rapide. Régénérante : se soigne. Aucune masse perdue en cas d\'échec.</span></div>'+
+  (ARN.ph?'<div class="chip">EN COURS</div>':(cd>0?'<div class="btn off">'+Math.ceil(cd)+' s</div>':'<div class="btn star" data-arena="1">ENTRER</div>'))+'</div>';
+ if(S.arenaBuff&&Date.now()<S.arenaBuff)h+='<div class="hint">Bonus d\'arène : +8 % à tous les gains, encore '+Math.ceil((S.arenaBuff-Date.now())/1000)+' s.</div>';
+ return h;
+}
+
 
 /* ===== IMPLOSION : effondrement puis détonation =====
    Deux temps très lisibles :
@@ -4512,6 +4685,7 @@ function frame(t){
   drawBoss();
   wxDraw(t);
   artDraw(t);
+  arenaDraw(t);
   drawGalAnim(dtF);
   drawAbsorb(dtF);
   drawStageTrans(dtF);
@@ -4986,6 +5160,8 @@ function tap(e){
    spawnAbsorb(W/2+Math.cos(qa)*qr,H_/2+Math.sin(qa)*qr*0.8,3,285);
   }
  }
+ /* 0a. arène : les ombres passent avant les systèmes du monde */
+ if(arenaTap(x,y))return;
  /* 0. systèmes du monde : sursaut gamma, ceinture, sondes, météore */
  if(wxTap(x,y))return;
  /* 0bis. boss de palier prioritaire (le tap porte sa position : point faible) */
@@ -5183,6 +5359,7 @@ function render(){
   h+=bossLootPanel();
   h+=awayCard();
   h+=msPanel();
+  h+=arenaCard();
   h+=bulkBar();
   h+='<input id="upq" class="qinput" type="text" placeholder="Chercher une amélioration…" value="'+qUp.replace(/"/g,'&quot;')+'">';
   h+='<div class="row2"><div class="btn star" id="allBuy">TOUT ACHETER</div><div class="btn" id="lastBuy">RACHAT</div></div>';
@@ -5258,7 +5435,7 @@ function render(){
    cxh+='<div style="opacity:'+(okx?'1':'.40')+'">'+(okx?'◆':'◇')+' '+STAGES[i].n+' <b style="color:#9fe8c0">'+fmt(STAGES[i].m)+'</b></div>';
   }
   h+='<div class="card"><div class="tx"><span>'+cxh+'</span></div></div>';
-  h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Temps de jeu : '+dur(S.tPlay)+' · Quanta gagnés : '+fmt(Math.floor(S.qTot))+'<br>Contrats validés : '+S.ctDone+' · Boss abattus : '+S.bossK+' · Reliques : '+rlTotal()+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'<br>Meilleur tap : '+fmt(S.btap||0)+' · meilleure production : '+fmt(S.bRate||0)+' /s<br>Artefacts : '+artTotal()+' niveaux · '+artFull()+'/'+ART.length+' complets · +'+((artMul()-1)*100).toFixed(0)+' %</span></div></div>';
+  h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Temps de jeu : '+dur(S.tPlay)+' · Quanta gagnés : '+fmt(Math.floor(S.qTot))+'<br>Contrats validés : '+S.ctDone+' · Boss abattus : '+S.bossK+' · Reliques : '+rlTotal()+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'<br>Meilleur tap : '+fmt(S.btap||0)+' · meilleure production : '+fmt(S.bRate||0)+' /s<br>Artefacts : '+artTotal()+' niveaux · '+artFull()+'/'+ART.length+' complets · +'+((artMul()-1)*100).toFixed(0)+' %<br>Arène : '+(S.arenaN||0)+' victoire(s) · vague max '+(S.arenaBest||0)+'/3</span></div></div>';
   ACH.forEach(function(a){var ok=!!S.ach[a.id];h+='<div class="card'+(ok?'':' lock')+'"><div class="ic"><div class="nstar'+(ok?'':' dim')+'"></div></div><div class="tx"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="chip'+(ok?'':' off')+'">'+(ok?'✓':'')+'</div></div>';});
  }
  else if(tab==='set'){
@@ -5840,6 +6017,7 @@ document.addEventListener('click',function(e){
  }
  if(b.getAttribute('data-away')){S.away=null;render();save();return;}
  if(b.getAttribute('data-chest')){chestClaim();return;}
+ if(b.getAttribute('data-arena')){arenaStart();return;}
  if(b.getAttribute('data-fuse')){fragFuse();return;}
  if(b.getAttribute('data-fragbuy')){fragBuy();return;}
  if(b.getAttribute('data-alt')){artAltBuy();return;}
@@ -6231,6 +6409,7 @@ function tick(now){
      meteore, sondes, maree, drones) */
   wxTick(dt);
   artTick(dt);
+  arnTick(dt);
  }
 
  /* rayonnement : une part de la masse perdue devient des quanta ◈ */
