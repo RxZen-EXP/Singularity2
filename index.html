@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.12.0',sha:'65aff658862a3400f53dc7e0820e4e53caa6ef0e6e19bc0f33c5c099d7790ee9',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.13.0',sha:'d126b31636aa9db17a68f8af2565c2df54b379ff35c79505a2368e98b1220772',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -467,6 +467,7 @@ var BAL={
 
 function fresh(){return{mass:1,record:1,dust:0,anti:0,qe:0,qb:0,gift:0,shards:0,ups:{},dups:{},pups:{},mods:{},imp:0,maxStage:0,ach:{},rocks:0,golds:0,kills:0,boosts:0,bodies:0,bestCombo:0,merges:0,discs:0,eclipses:0,bestHarm:0, collapses:0,bulk:1,t:0,cosm:0,tokens:0,perks:{},cosmBest:0,mgn:0,mgBest:0,sv:7,sondeN:0,fin:0,
  q:0,ql:{},rl:{},pend:[],cdx:0,tapN:0,bossK:0,ct:null,qTot:0,ctDone:0,tPlay:0,dt:0,fav:[],help:{},xp:0,lvl:1,dr:0,log:[],loot:null,art:{},frag:0,artAlt:0,artN:0,ms:0,chest:null,btap:0,bRate:0,arenaN:0,arenaBest:0,arenaCd:0,arenaBuff:0,
+ mkt:{seed:0,t:0,b:0,bf:0,n:0},
  opt:{vib:1,fx:1,auto:0,confirm:1,wake:0,ntf:2,parts:2,panel:1}};}
 var BULKS=[1,5,10,15,25,50,100];
 var S=fresh();
@@ -1026,6 +1027,15 @@ function sanitize(d){
   s.arenaBest=Math.floor(num(d.arenaBest,0,0,3));
   s.arenaCd=num(d.arenaCd,0,0,Date.now()+120000);
   s.arenaBuff=num(d.arenaBuff,0,0,Date.now()+120000);
+  /* lot 8 : marché du vide (graine, rotation, offres vendues, aubaine) */
+  s.mkt={seed:0,t:0,b:0,bf:0,n:0};
+  if(d.mkt&&typeof d.mkt==='object'){
+    s.mkt.seed=Math.floor(num(d.mkt.seed,0,0,4294967295))>>>0;
+    s.mkt.t=num(d.mkt.t,0,0,Date.now()+600000);
+    s.mkt.b=Math.floor(num(d.mkt.b,0,0,7));
+    s.mkt.bf=num(d.mkt.bf,0,0,Date.now()+90000);
+    s.mkt.n=Math.floor(num(d.mkt.n,0,0,1e9));
+  }
   return s;
 }
 function loadSave(){
@@ -1112,7 +1122,7 @@ function cleanAch(){
 }
 cleanAch();
 function achCount(){var n=0;for(var k in S.ach)if(S.ach[k])n++;return n;}
-function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul()*wxRankMul()*artMul()*(1+artBonus('stage')*S.maxStage)*arenaMul();}
+function gMul(){return (1+0.02*achCount())*(1+BAL.stageBonus*S.maxStage)*(1+0.02*lv('pulse')*Math.min(15,S.maxStage))*(1+0.01*qt('qStage')*Math.min(10,S.maxStage))*(1+0.03*lv('echo2'))*modStage()*(1+BAL.modEcho*ml('mEcho'))*(1+0.03*lv('void'))*(1+0.02*lv('rift'))*(1+0.005*S.cdx)*(1+0.04*rlN('rGain'))*(1+pkSum('gGain'))*(1+pkSum('pStage')*S.maxStage)*(1+pkSum('gAll'))*dtMul()*wxRankMul()*artMul()*(1+artBonus('stage')*S.maxStage)*arenaMul()*mktMul();}
 
 /* ----- Combo : plafonné, et il retombe quand on arrête ----- */
 var combo=0,comboT=0;
@@ -4412,6 +4422,191 @@ function arenaCard(){
  return h;
 }
 
+/* =====================================================================
+   LOT 8 — LE MARCHÉ DU VIDE (points 87 à 98)
+   87 accès au palier 3 · 88 trois offres à la fois · 89 renouvellement
+   automatique · 90 rareté commune / rare / épique · 91 remise · 92 offre
+   offerte · 93 une offre s'achète une seule fois · 94 renouvellement payant
+   en poussière · 95 monnaies multiples (masse, ✨, ⚛️, ◈) · 96 offre
+   d'artefact · 97 aubaine : gains ×1,6 pendant 90 s · 98 prime des trois
+   offres (+1 ✦) et compteur d'achats.
+   Le marché ne modifie aucun calcul de base : il donne des monnaies déjà
+   connues ou un multiplicateur temporaire borné (mktMul).
+   ===================================================================== */
+var MKT_ROT=600000,MKT_BUFF=90000,MKT_MUL=1.6,MKT_REROLL=4;
+var MKT_SYM={mass:'masse',dust:'✨',anti:'⚛️',quanta:'◈'};
+var MKT_RAR=['COMMUNE','RARE','ÉPIQUE'],MKT_RARM=[1,2.2,5];
+var MKT_K=[
+ {k:'mass',  ic:'🌌',n:'Masse stellaire',  cur:'dust',  p:[3,6,13]},
+ {k:'dust',  ic:'✨',n:'Poussière d\'étoile',cur:'anti',  p:[1,2,4]},
+ {k:'quanta',ic:'◈', n:'Quanta de Hawking',cur:'dust',  p:[8,18,40]},
+ {k:'frag',  ic:'✧', n:'Fragments',        cur:'mass',  p:[0.04,0.09,0.18]},
+ {k:'art',   ic:'🏺',n:'Artefact',         cur:'quanta',p:[4,9,18]},
+ {k:'buff',  ic:'🛒',n:'Aubaine',          cur:'quanta',p:[3,6,12]}
+];
+
+/* Générateur pseudo-aléatoire déterministe : la même graine redonne les
+   mêmes offres. Le serveur n'existe pas : la graine est sauvegardée. */
+function mkRng(s){
+ s=(s>>>0)||1;
+ return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};
+}
+function mkSeed(s){return ((s>>>0)*1103515245+12345)>>>0||1;}
+
+function mktUnlocked(){return (S.maxStage||0)>=2||(S.bossK||0)>=3;}
+function mktBufLeft(){return (S.mkt&&S.mkt.bf)?Math.max(0,S.mkt.bf-Date.now()):0;}
+function mktMul(){return mktBufLeft()>0?MKT_MUL:1;}
+function mktLeftMs(){return (S.mkt&&S.mkt.t)?Math.max(0,S.mkt.t-Date.now()):0;}
+function mktSold(i){return !!(S.mkt&&((S.mkt.b|0)&(1<<i)));}
+function mktClock(){
+ var ms=mktLeftMs(),m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000);
+ return m+' min '+(s<10?'0':'')+s+' s';
+}
+
+function mkBuild(seed){
+ var r=mkRng((seed^0x5f3759df)>>>0),out=[],i;
+ for(i=0;i<3;i++){
+  var q=r(),rar=q<0.12?'epic':(q<0.42?'rare':'common');
+  var K=MKT_K[Math.floor(r()*MKT_K.length)];
+  /* l'aubaine n'existe pas en épique : elle resterait trop forte à ce prix */
+  if(K.k==='buff'&&rar==='epic')rar='rare';
+  var ri=rar==='epic'?2:(rar==='rare'?1:0);
+  var price=(K.cur==='mass')?Math.max(100,S.mass*K.p[ri]):K.p[ri];
+  var free=r()<0.10,disc=!free&&r()<0.22;
+  if(disc)price=Math.max(1,Math.round(price*0.75));
+  out.push({k:K.k,ic:K.ic,n:K.n,cur:K.cur,rar:rar,ri:ri,
+   price:free?0:Math.max(1,Math.round(price)),free:free,disc:disc});
+ }
+ return out;
+}
+/* Les offres d'une même graine sont gardées : un prix ne bouge pas entre
+   deux affichages, donc afficher et payer lisent la même valeur. */
+var MKT_C={seed:-1,list:[]};
+function mktOffers(){
+ if(!S.mkt)return [];
+ if(MKT_C.seed!==S.mkt.seed)MKT_C={seed:S.mkt.seed,list:mkBuild(S.mkt.seed)};
+ return MKT_C.list;
+}
+
+function mktVal(o){
+ var rm=MKT_RARM[o.ri]||1;
+ if(o.k==='mass')return Math.max((S.record||1)*0.05,tapVal()*30)*rm;
+ if(o.k==='dust')return Math.round(3*rm);
+ if(o.k==='quanta')return Math.round(4*rm);
+ if(o.k==='frag')return Math.round(10*rm);
+ return 0;
+}
+function mktValTxt(o){
+ if(o.k==='mass')return '+'+fmt(mktVal(o))+' de masse';
+ if(o.k==='dust')return '+'+mktVal(o)+' ✨ poussière';
+ if(o.k==='quanta')return '+'+mktVal(o)+' ◈ quanta';
+ if(o.k==='frag')return '+'+mktVal(o)+' ✧ fragments';
+ if(o.k==='art')return '+1 niveau d\'artefact au hasard';
+ return 'Tous les gains ×'+MKT_MUL+' pendant '+MKT_BUFF/1000+' s';
+}
+function mktWallet(cur){
+ if(cur==='mass')return S.mass;
+ if(cur==='dust')return S.dust;
+ if(cur==='anti')return S.anti;
+ return S.q;
+}
+function mktSpend(cur,v){
+ if(cur==='mass')S.mass=Math.max(1,S.mass-v);
+ else if(cur==='dust')S.dust-=v;
+ else if(cur==='anti')S.anti-=v;
+ else S.q-=v;
+}
+
+/* ----- Rotation : toutes les 10 min, la graine change ----- */
+function mktTick(){
+ if(!S.mkt)S.mkt={seed:0,t:0,b:0,bf:0,n:0};
+ if(!S.mkt.seed){
+  S.mkt.seed=(Date.now()^(S.tapN||0))>>>0||1;
+  S.mkt.t=Date.now()+MKT_ROT;S.mkt.b=0;
+  return;
+ }
+ if(Date.now()<S.mkt.t)return;
+ S.mkt.seed=mkSeed(S.mkt.seed);
+ S.mkt.t=Date.now()+MKT_ROT;
+ S.mkt.b=0;
+ toast('🛒 Marché du vide : trois nouvelles offres',1);
+ save();
+}
+
+/* ----- 94. Renouvellement payant ----- */
+function mktReroll(){
+ if(!mktUnlocked())return toast('Marché du vide : atteins le palier 3');
+ if(S.dust<MKT_REROLL)return toast('Il te faut '+MKT_REROLL+' ✨ poussière');
+ S.dust-=MKT_REROLL;
+ S.mkt.seed=mkSeed(S.mkt.seed||1);S.mkt.b=0;
+ toast('🛒 Offres renouvelées',1);
+ vib(15);render();save();
+}
+
+/* ----- Achat d'une offre ----- */
+function mktBuy(i){
+ if(!mktUnlocked())return toast('Marché du vide : atteins le palier 3');
+ if(i<0||i>2)return;
+ if(mktSold(i))return toast('Offre déjà achetée');
+ var list=mktOffers(),o=list[i];
+ if(!o)return;
+ var bag=mktWallet(o.cur);
+ if(o.price>bag)return toast('Il te faut '+fmt(o.price)+' '+MKT_SYM[o.cur]);
+ mktSpend(o.cur,o.price);
+ if(o.k==='mass'){
+  var g=mktVal(o);gain(g);
+  toast('🛒 +'+fmt(g)+' de masse',1);
+ }else if(o.k==='dust'){
+  var dv=mktVal(o);S.dust+=dv;
+  toast('🛒 +'+dv+' ✨ poussière',1);
+ }else if(o.k==='quanta'){
+  var qv=mktVal(o);S.q+=qv;
+  toast('🛒 +'+qv+' ◈ quanta',1);
+ }else if(o.k==='frag'){
+  var fv=mktVal(o);S.frag=(S.frag||0)+fv;
+  toast('🛒 +'+fv+' ✧ fragments',1);
+ }else if(o.k==='art'){
+  var pool=[],j;
+  for(j=0;j<ART.length;j++)if(artLv(ART[j].id)<ART_MAX)pool.push(ART[j]);
+  if(pool.length){
+   var A=pool[Math.floor(Math.random()*pool.length)];
+   S.art[A.id]=artLv(A.id)+1;S.artN=(S.artN||0)+1;
+   toast('🏺 '+A.n+' · niv. '+S.art[A.id]+'/'+ART_MAX,1);
+  }else{
+   S.frag=(S.frag||0)+6;
+   toast('Collection complète : +6 ✧ fragments',1);
+  }
+ }else if(o.k==='buff'){
+  S.mkt.bf=Date.now()+MKT_BUFF;
+  toast('🛒 Aubaine : tous les gains ×'+MKT_MUL+' pendant '+MKT_BUFF/1000+' s',1);
+ }
+ S.mkt.b=(S.mkt.b|0)|(1<<i);
+ S.mkt.n=(S.mkt.n||0)+1;
+ if(S.mkt.b===7){
+  S.tokens=(S.tokens||0)+1;
+  toast('🛒 Les trois offres achetées : +1 ✦ jeton',1);
+ }
+ vib([20,20,40]);render();save();
+}
+
+/* ----- Panneau d'interface (onglet Améliorations) ----- */
+function marketCard(){
+ if(!mktUnlocked())return '<div class="card lock"><div class="ic">🛒</div><div class="tx"><b>Marché du vide <i>verrouillé</i></b><span>Atteins le palier 3 pour ouvrir le marché.</span></div></div>';
+ var list=mktOffers(),h='',i,o,aff,label;
+ h+='<div class="card pc"><div class="ic">🛒</div><div class="tx"><b>Marché du vide <i>'+((S.mkt.n||0))+' achat'+(S.mkt.n>1?'s':'')+'</i></b><span>Trois offres, renouvelées toutes les 10 min. Chaque offre s\'achète une seule fois. Acheter les trois donne +1 ✦ jeton.</span></div>'+
+  '<div class="btn'+(S.dust>=MKT_REROLL?'':' off')+'" data-mktreroll="1">'+MKT_REROLL+' ✨</div></div>';
+ h+='<div class="hint">Nouvelles offres dans '+mktClock()+' · bouton de droite : renouveler tout de suite.</div>';
+ for(i=0;i<list.length;i++){
+  o=list[i];
+  aff=o.free||mktWallet(o.cur)>=o.price;
+  label=o.free?'OFFERT':(fmt(o.price)+' '+MKT_SYM[o.cur]);
+  h+='<div class="card'+(mktSold(i)?' maxed':'')+'"><div class="ic">'+o.ic+'</div><div class="tx"><b>'+o.n+' <i>'+MKT_RAR[o.ri]+(o.disc?' · −25 %':'')+'</i></b><span>'+mktValTxt(o)+'</span></div>'+
+   (mktSold(i)?'<div class="chip">✓</div>':'<div class="btn star'+(aff?'':' off')+'" data-mktbuy="'+i+'">'+label+'</div>')+'</div>';
+ }
+ if(mktBufLeft()>0)h+='<div class="hint">Aubaine active : gains ×'+MKT_MUL+', encore '+Math.ceil(mktBufLeft()/1000)+' s.</div>';
+ return h;
+}
+
 
 /* ===== IMPLOSION : effondrement puis détonation =====
    Deux temps très lisibles :
@@ -5360,6 +5555,7 @@ function render(){
   h+=awayCard();
   h+=msPanel();
   h+=arenaCard();
+  h+=marketCard();
   h+=bulkBar();
   h+='<input id="upq" class="qinput" type="text" placeholder="Chercher une amélioration…" value="'+qUp.replace(/"/g,'&quot;')+'">';
   h+='<div class="row2"><div class="btn star" id="allBuy">TOUT ACHETER</div><div class="btn" id="lastBuy">RACHAT</div></div>';
@@ -5435,7 +5631,7 @@ function render(){
    cxh+='<div style="opacity:'+(okx?'1':'.40')+'">'+(okx?'◆':'◇')+' '+STAGES[i].n+' <b style="color:#9fe8c0">'+fmt(STAGES[i].m)+'</b></div>';
   }
   h+='<div class="card"><div class="tx"><span>'+cxh+'</span></div></div>';
-  h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Temps de jeu : '+dur(S.tPlay)+' · Quanta gagnés : '+fmt(Math.floor(S.qTot))+'<br>Contrats validés : '+S.ctDone+' · Boss abattus : '+S.bossK+' · Reliques : '+rlTotal()+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'<br>Meilleur tap : '+fmt(S.btap||0)+' · meilleure production : '+fmt(S.bRate||0)+' /s<br>Artefacts : '+artTotal()+' niveaux · '+artFull()+'/'+ART.length+' complets · +'+((artMul()-1)*100).toFixed(0)+' %<br>Arène : '+(S.arenaN||0)+' victoire(s) · vague max '+(S.arenaBest||0)+'/3</span></div></div>';
+  h+='<div class="card"><div class="tx"><b>Statistiques</b><span>Palier max : '+STAGES[S.maxStage].n+'<br>Temps de jeu : '+dur(S.tPlay)+' · Quanta gagnés : '+fmt(Math.floor(S.qTot))+'<br>Contrats validés : '+S.ctDone+' · Boss abattus : '+S.bossK+' · Reliques : '+rlTotal()+'<br>Implosions : '+S.imp+' · Étoiles à neutrons : '+S.kills+'<br>Météorites : '+S.rocks+' · Surcharges : '+S.boosts+'<br>Corps absorbés : '+S.bodies+' · Éclats : '+S.shards+'<br>Meilleur combo : '+S.bestCombo+' · Éclipses : '+S.eclipses+' · Effondrements : '+S.collapses+'<br>Harmonique max : x'+(1+BAL.harmStep*S.bestHarm).toFixed(2)+'<br>Effondrements cosmiques : '+S.cosm+' · Jetons ✦ : '+S.tokens+'<br>Mini-jeux : '+S.mgn+' · meilleur gain : '+fmt(S.mgBest||0)+'<br>Meilleur tap : '+fmt(S.btap||0)+' · meilleure production : '+fmt(S.bRate||0)+' /s<br>Artefacts : '+artTotal()+' niveaux · '+artFull()+'/'+ART.length+' complets · +'+((artMul()-1)*100).toFixed(0)+' %<br>Arène : '+(S.arenaN||0)+' victoire(s) · vague max '+(S.arenaBest||0)+'/3<br>Marché du vide : '+((S.mkt&&S.mkt.n)||0)+' achat(s) · offres dans '+mktClock()+'</span></div></div>';
   ACH.forEach(function(a){var ok=!!S.ach[a.id];h+='<div class="card'+(ok?'':' lock')+'"><div class="ic"><div class="nstar'+(ok?'':' dim')+'"></div></div><div class="tx"><b>'+a.n+'</b><span>'+a.d+'</span></div><div class="chip'+(ok?'':' off')+'">'+(ok?'✓':'')+'</div></div>';});
  }
  else if(tab==='set'){
@@ -6018,6 +6214,8 @@ document.addEventListener('click',function(e){
  if(b.getAttribute('data-away')){S.away=null;render();save();return;}
  if(b.getAttribute('data-chest')){chestClaim();return;}
  if(b.getAttribute('data-arena')){arenaStart();return;}
+ if(b.getAttribute('data-mktbuy')){mktBuy(parseInt(b.getAttribute('data-mktbuy'),10));return;}
+ if(b.getAttribute('data-mktreroll')){mktReroll();return;}
  if(b.getAttribute('data-fuse')){fragFuse();return;}
  if(b.getAttribute('data-fragbuy')){fragBuy();return;}
  if(b.getAttribute('data-alt')){artAltBuy();return;}
@@ -6410,6 +6608,7 @@ function tick(now){
   wxTick(dt);
   artTick(dt);
   arnTick(dt);
+  mktTick();
  }
 
  /* rayonnement : une part de la masse perdue devient des quanta ◈ */
@@ -6512,6 +6711,7 @@ function tick(now){
  else if(qeLeft()>0){bc.className='on';bc.textContent='🧬 ÷4 dans '+Math.ceil(qeLeft()/1000)+'s';}
  else if(neutT>0){bc.className='on';bc.textContent='💫 x'+NEUT_MUL+' · '+Math.ceil(neutT)+'s';}
  else if(boostT>0){bc.className='on';bc.textContent='⚡ x'+BAL.boostMul+' · '+Math.ceil(boostT)+'s';}
+ else if(mktBufLeft()>0){bc.className='on';bc.textContent='🛒 x'+MKT_MUL+' · '+Math.ceil(mktBufLeft()/1000)+'s';}
  else if(bc.className!==''){bc.className='';}
  var hc=$('harmChip');
  if(harm>=4){hc.className='on';hc.textContent='🎵 x'+harmMul().toFixed(2);}
