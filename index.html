@@ -9,7 +9,7 @@
 /* ===== MISE À JOUR AUTOMATIQUE (GitHub) =====
    Le dépôt doit être PUBLIC : l'APK le lit sans compte.
    ver et sha sont écrits par tools/release.mjs — ne pas les éditer à la main. */
-window.S2BH_UPD={ver:'1.7.1',sha:'0018245213fdf7815a2cef47cc530b4808cf280d59e080b208900130c6ac524a',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
+window.S2BH_UPD={ver:'1.7.2',sha:'5671923bbdac404448d1346d2039a4448bf183ca7536c76a56ee0049c84c8fc5',owner:'RxZen-EXP',repo:'Singularity2',branch:'main',file:'index.html',man:'version.json'};
 (function(){
  try{
   var U=window.S2BH_UPD, v=localStorage.getItem('s2bh_upd_ver'), c=localStorage.getItem('s2bh_upd_code');
@@ -628,7 +628,10 @@ var QUANTA=[
 function qpsNow(){
  if(!(S.record>1))return 0;
  /* plafond : le gain de quanta ne décolle pas quand le record s'envole */
- return Math.min(0.08,(lossRate()/Math.max(1,S.record))*BAL.qRate*(1+0.20*rlN('rQuanta'))*(1+0.15*ml('mQuanta')));
+ /* la part de rayonnement vient du record, pas de la perte plafonnée :
+    sinon un joueur sans amélioration de frappe ne gagne plus de quanta */
+ var p=Math.min(BAL.lossK*Math.pow(S.record,BAL.lossExp),BAL.lossCap);
+ return Math.min(0.08,p*BAL.qRate*(1+0.20*rlN('rQuanta'))*(1+0.15*ml('mQuanta')));
 }
 /* Synergie antimatière : +1 % de frappe par ⚛️ possédée, plafonné à +100 %. */
 function antiTapMul(){return Math.min(1,0.01*lv('antiCore')*Math.max(0,S.anti||0));}
