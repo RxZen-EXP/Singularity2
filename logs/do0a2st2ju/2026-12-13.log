@@ -5,3 +5,284 @@
 2026-12-13 04:15:27 [evt] ☁️ Réglages du journal enregistrés
 2026-12-13 04:15:29 [evt] 🎲 Mini-jeu dans 15 s : Sursaut gamma
 2026-12-13 04:15:30 [evt] ☁️ Journal : envoi en cours…
+2026-12-13 04:15:32 [evt] ☁️ Journal envoyé sur GitHub
+2026-12-13 04:15:39 [achat] Accrétion passive niv.642 · mass · −1.00e92
+2026-12-13 04:15:42 [evt] ☄️ Surcharge ! x2 pendant 18s  ×2
+2026-12-13 04:15:44 [evt] 💫 Une étoile à neutrons approche — tape-la !
+2026-12-13 04:15:44 [evt] 🌀 Un trou noir errant va fusionner — tape-le pour doubler le gain
+2026-12-13 04:15:44 [evt] 🎲 C'est parti : Sursaut gamma
+2026-12-13 04:15:45 [tap] ×66 taps · +5.70e92 masse
+2026-12-13 04:15:47 [evt] ☢️ Sursaut gamma dans 6 s — tape la zone rouge trois fois
+2026-12-13 04:15:59 [evt] 🌀 Trou noir fusionné ! +3.63e95 masse · +1 ⚛️
+2026-12-13 04:16:00 [evt] 🎲 Sursaut gamma : 1.01e94 accumulés ×1.0 → +1.97e94 de masse
+2026-12-13 04:16:00 [evt] ☢️ Sursaut manqué : −4 % de masse
+2026-12-13 04:16:00 [evt] Sursaut gamma manqué
+2026-12-13 04:16:01 [tap] ×1 taps · +2.35e94 masse
+2026-12-13 04:16:02 [evt] 💫 Pulsar désintégré : +5.53e93 masse, +5 ✨ · rémanence x2.5 (12s)
+2026-12-13 04:16:11 [achat] Collecte de poussière niv.2 · dust · −43
+2026-12-13 04:16:11 [evt] 🌫️ Nébuleuse : les corps dedans valent ×3
+2026-12-13 04:16:11 [tap] ×31 taps · +3.02e96 masse
+2026-12-13 04:16:16 [evt] 🌑 Éclipse gravitationnelle ! Tous les gains x2.5 pendant 14 s
+2026-12-13 04:16:16 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +4 ◈
+2026-12-13 04:16:16 [skill] invoque
+2026-12-13 04:16:16 [evt] Un boss est déjà en orbite
+2026-12-13 04:16:17 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:16:17 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:16:17 [evt] 🕳️ Trou noir de palier abattu ! +1.73e98 masse · +6 ✴️ · +4 ◈
+2026-12-13 04:16:17 [evt] Boss de palier abattu
+2026-12-13 04:16:17 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:19 [evt] 🌀 Une proto-étoile grossit — tape-le pour doubler le gain
+2026-12-13 04:16:20 [evt] 🌀 Proto-étoile absorbée ! +7.38e99 masse · +1 ⚛️
+2026-12-13 04:16:20 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +4 ◈
+2026-12-13 04:16:20 [evt] 🏁 Jalon 1.00e100 : +9 ✨ · +14 ⚛️ · +5 ◈
+2026-12-13 04:16:20 [evt] Jalon de masse 1.00e100
+2026-12-13 04:16:21 [tap] ×59 taps · +7.10e100 masse
+2026-12-13 04:16:22 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:16:23 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:16:24 [evt] 🎖️ Rang galactique 10 · +1 % à tous les gains
+2026-12-13 04:16:24 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:24 [evt] 🕳️ Deux trous de ver se sont ouverts
+2026-12-13 04:16:25 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:25 [skill] miroir
+2026-12-13 04:16:26 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:16:26 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:16:26 [evt] 🕳️ Trou noir de palier abattu ! +8.76e102 masse · +6 ✴️ · +4 ◈
+2026-12-13 04:16:26 [evt] Boss de palier abattu
+2026-12-13 04:16:28 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:28 [skill] miroir
+2026-12-13 04:16:30 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:16:30 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:31 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:16:31 [tap] ×121 taps · +7.32e104 masse
+2026-12-13 04:16:32 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:33 [evt] 🌀 Un trou noir errant va fusionner — tape-le pour doubler le gain
+2026-12-13 04:16:34 [evt] 🕳️ Trou de ver : le corps est téléporté · gain ×1,5  ×2
+2026-12-13 04:16:34 [evt] 🌀 Trou noir fusionné ! +8.45e107 masse · +1 ⚛️
+2026-12-13 04:16:34 [evt] 🪨 Ceinture de Kuiper : brise les huit blocs
+2026-12-13 04:16:36 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:36 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:16:37 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +4 ◈
+2026-12-13 04:16:38 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:16:38 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:40 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:16:41 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:16:41 [evt] 🏺 Gemme critique · niv. 2/5 · +0,5 %
+2026-12-13 04:16:41 [evt] Artefact : Gemme critique niv. 2
+2026-12-13 04:16:41 [evt] 🕳️ Trou noir de palier abattu ! +6.05e109 masse · +6 ✴️ · +4 ◈
+2026-12-13 04:16:41 [evt] Boss de palier abattu
+2026-12-13 04:16:41 [tap] ×127 taps · +3.36e109 masse
+2026-12-13 04:16:43 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:16:43 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:44 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:16:46 [evt] 💫 Une étoile à neutrons approche — tape-la !
+2026-12-13 04:16:46 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:47 [evt] 🛰️ Trois sondes perdues clignotent dans la scène
+2026-12-13 04:16:48 [evt] 🛰️ Sonde récupérée : +1 ⚛️
+2026-12-13 04:16:48 [evt] 💫 Pulsar désintégré : +1.66e112 masse, +5 ✨ · rémanence x2.5 (12s)
+2026-12-13 04:16:48 [evt] 🛰️ Sonde récupérée : +1 ⚛️
+2026-12-13 04:16:48 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:49 [evt] 🌀 Un nuage de gaz dérive — tape-le pour doubler le gain
+2026-12-13 04:16:49 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:16:50 [evt] 🛰️ Trois sondes retrouvées : +2 ✨
+2026-12-13 04:16:50 [evt] 🕳️ Trou de ver : le corps est téléporté · gain ×1,5
+2026-12-13 04:16:50 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:16:51 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:16:51 [tap] ×126 taps · +2.41e114 masse
+2026-12-13 04:16:52 [evt] 🌀 Nuage de gaz condensé ! +1.95e114 masse · +1 ⚛️ · +1 ✨
+2026-12-13 04:16:56 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:56 [skill] miroir
+2026-12-13 04:16:56 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:56 [skill] miroir
+2026-12-13 04:16:56 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:56 [skill] miroir
+2026-12-13 04:16:56 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:56 [skill] miroir
+2026-12-13 04:16:57 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:57 [skill] miroir
+2026-12-13 04:16:57 [evt] 🪞 Miroir : le prochain tap vaut ×5
+2026-12-13 04:16:57 [skill] miroir
+2026-12-13 04:16:58 [evt] Invocation en recharge  ×2
+2026-12-13 04:16:59 [evt] ☄️ Un météore géant traverse la scène — tape-le !
+2026-12-13 04:17:00 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:17:00 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +4 ◈
+2026-12-13 04:17:00 [evt] 🌌 Formation galactique — la poussière tourbillonne autour du trou noir
+2026-12-13 04:17:01 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:17:01 [tap] ×60 taps · +2.36e116 masse
+2026-12-13 04:17:02 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:17:02 [evt] 🪨 Ceinture brisée : +4.38e116 masse · +2 ✨
+2026-12-13 04:17:02 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:17:02 [evt] 🏺 Sablier brisé · niv. 4/5 · +1,5 %
+2026-12-13 04:17:02 [evt] Artefact : Sablier brisé niv. 4
+2026-12-13 04:17:02 [evt] 🕳️ Trou noir de palier abattu ! +1.99e118 masse · +6 ✴️ · +4 ◈
+2026-12-13 04:17:02 [evt] 🎯 Objectif du palier atteint : +10 ✨
+2026-12-13 04:17:02 [evt] Boss de palier abattu
+2026-12-13 04:17:04 [evt] ☄️ Météore brisé : +4.92e120 masse
+2026-12-13 04:17:05 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:17:11 [tap] ×13 taps · +1.91e118 masse
+2026-12-13 04:17:12 [prestige] implosion · +400 ✨ · masse 4.64e120
+2026-12-13 04:17:12 [evt] Implosion ! +400 poussière d'étoiles
+2026-12-13 04:17:19 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:17:21 [tap] ×63 taps · +2.31K masse
+2026-12-13 04:17:22 [evt] 🌊 Marée gravitationnelle : frappe ×1,6 pendant 12 s
+2026-12-13 04:17:22 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:17:22 [evt] 👻 Écho de boss : un fantôme à moitié puissance apparaît
+2026-12-13 04:17:27 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:17:28 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:17:30 [evt] 🏺 Masque de Hawking · niv. 2/5 · +3,0 %
+2026-12-13 04:17:30 [evt] Artefact : Masque de Hawking niv. 2
+2026-12-13 04:17:30 [evt] 🕳️ Trou noir de palier abattu ! +675 masse · +1 ✴️ · +1 ◈
+2026-12-13 04:17:30 [evt] Boss de palier abattu
+2026-12-13 04:17:31 [tap] ×23 taps · +1.55K masse
+2026-12-13 04:17:39 [evt] 🛒 27 améliorations achetées
+2026-12-13 04:17:39 [evt] Rien à acheter pour l'instant
+2026-12-13 04:17:39 [evt] 🛒 2 améliorations achetées
+2026-12-13 04:17:39 [evt] Rien à acheter pour l'instant  ×2
+2026-12-13 04:17:42 [tap] ×22 taps · +5.96K masse
+2026-12-13 04:17:44 [achat] Accrétion passive niv.18 · mass · −49.94K
+2026-12-13 04:17:48 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:17:48 [achat] Accrétion passive niv.23 · mass · −208.34K
+2026-12-13 04:17:49 [evt] 🌀 Une proto-étoile grossit — tape-le pour doubler le gain
+2026-12-13 04:17:51 [evt] 🛒 30 améliorations achetées
+2026-12-13 04:17:51 [evt] 🛒 1 amélioration achetée
+2026-12-13 04:17:51 [evt] 🛒 2 améliorations achetées
+2026-12-13 04:17:52 [evt] 🛒 1 amélioration achetée
+2026-12-13 04:17:52 [tap] ×41 taps · +32.88K masse
+2026-12-13 04:17:52 [evt] 🛒 1 amélioration achetée
+2026-12-13 04:17:52 [evt] Rien à acheter pour l'instant
+2026-12-13 04:17:52 [evt] 🛒 1 amélioration achetée
+2026-12-13 04:17:52 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:17:53 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:17:53 [evt] 🌀 Proto-étoile absorbée ! +1.49M masse · +1 ⚛️
+2026-12-13 04:17:53 [evt] 🕳️ Trou noir de palier abattu ! +1.11M masse · +1 ✴️ · +1 ◈
+2026-12-13 04:17:53 [evt] Boss de palier abattu
+2026-12-13 04:17:53 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:17:53 [evt] 💫 Une étoile à neutrons approche — tape-la !
+2026-12-13 04:17:56 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:17:56 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:17:58 [evt] 🕳️ Trou noir de palier abattu ! +5.04M masse · +1 ✴️ · +1 ◈
+2026-12-13 04:17:58 [evt] Boss de palier abattu
+2026-12-13 04:17:58 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:00 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:00 [evt] ☢️ Sursaut gamma dans 6 s — tape la zone rouge trois fois
+2026-12-13 04:18:00 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:02 [tap] ×46 taps · +6.82M masse
+2026-12-13 04:18:02 [evt] 🕳️ Trou noir de palier abattu ! +17.01M masse · +1 ✴️ · +1 ◈
+2026-12-13 04:18:02 [evt] 🎖️ Rang galactique 11 · +1 % à tous les gains
+2026-12-13 04:18:02 [evt] Boss de palier abattu
+2026-12-13 04:18:03 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:18:03 [evt] 💫 Pulsar désintégré : +5.56M masse, +3 ✨ · rémanence x2.5 (12s)
+2026-12-13 04:18:05 [evt] 🛒 40 améliorations achetées  ×3
+2026-12-13 04:18:05 [evt] 🎲 Mini-jeu dans 15 s : Trou noir éphémère
+2026-12-13 04:18:05 [evt] 🛒 12 améliorations achetées
+2026-12-13 04:18:06 [evt] Rien à acheter pour l'instant  ×4
+2026-12-13 04:18:06 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:07 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:07 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:07 [evt] ☢️ Sursaut amorti : +404.91M masse · +1 ✨
+2026-12-13 04:18:07 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:07 [evt] 🧩 Pièce du vide en double : +5 ✧ fragments
+2026-12-13 04:18:07 [evt] 🕳️ Trou noir de palier abattu ! +2.36B masse · +1 ✴️ · +1 ◈
+2026-12-13 04:18:07 [evt] Boss de palier abattu
+2026-12-13 04:18:07 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:08 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:18:08 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:10 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:12 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:12 [tap] ×80 taps · +8.31B masse
+2026-12-13 04:18:12 [evt] 🏺 Pluie d'artefacts : chaque corps en lâche un pendant 16 s
+2026-12-13 04:18:12 [evt] Pluie d'artefacts
+2026-12-13 04:18:13 [evt] 🏺 Masque de Hawking · niv. 3/5 · +3,0 %
+2026-12-13 04:18:13 [evt] Artefact : Masque de Hawking niv. 3
+2026-12-13 04:18:13 [evt] 🕳️ Trou noir de palier abattu ! +35.70B masse · +2 ✴️ · +1 ◈
+2026-12-13 04:18:13 [evt] Boss de palier abattu
+2026-12-13 04:18:13 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:18:13 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:15 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:15 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:18:15 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:15 [evt] 🏺 Couronne de palier · niv. 1/5 · +0,5 %
+2026-12-13 04:18:15 [evt] Artefact : Couronne de palier niv. 1
+2026-12-13 04:18:15 [evt] 🕳️ Trou noir de palier abattu ! +757.55B masse · +2 ✴️ · +1 ◈
+2026-12-13 04:18:15 [evt] Boss de palier abattu
+2026-12-13 04:18:18 [evt] 🛒 40 améliorations achetées  ×5
+2026-12-13 04:18:19 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:20 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:20 [evt] 🎲 C'est parti : Trou noir éphémère
+2026-12-13 04:18:21 [evt] Rien à acheter pour l'instant  ×5
+2026-12-13 04:18:22 [tap] ×95 taps · +7.93T masse
+2026-12-13 04:18:22 [evt] 🌀 Une naine blanche file — tape-le pour doubler le gain
+2026-12-13 04:18:23 [evt] 🏺 Masque de Hawking · niv. 4/5 · +3,0 %
+2026-12-13 04:18:23 [evt] Artefact : Masque de Hawking niv. 4
+2026-12-13 04:18:23 [evt] 🌀 Naine blanche capturée ! +1.02B masse · +1 ⚛️
+2026-12-13 04:18:26 [evt] ☄️ Surcharge ! x2 pendant 18s  ×2
+2026-12-13 04:18:26 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:18:27 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:18:28 [evt] 🏺 La pluie d'artefacts se termine
+2026-12-13 04:18:31 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:32 [tap] ×139 taps · +2.39T masse
+2026-12-13 04:18:32 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:18:33 [evt] ❄️ Instabilité purgée
+2026-12-13 04:18:35 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +1 ◈
+2026-12-13 04:18:35 [evt] 👻 Écho de boss : un fantôme à moitié puissance apparaît
+2026-12-13 04:18:36 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:36 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:36 [evt] 🕳️ Trou noir de palier abattu ! +256.75T masse · +1 ✴️ · +1 ◈
+2026-12-13 04:18:36 [evt] Boss de palier abattu
+2026-12-13 04:18:36 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:38 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:18:38 [evt] 🎯 Objectif du palier atteint : +10 ✨
+2026-12-13 04:18:39 [evt] ☄️ Effondrement ! -25% de masse · gains ÷2 pendant 6 s
+2026-12-13 04:18:40 [evt] 🌀 Une étoile vagabonde — tape-le pour doubler le gain
+2026-12-13 04:18:40 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:40 [evt] 🎲 Trou noir éphémère : 144.74Qa accumulés ×7.1 → +1.02Qi de masse
+2026-12-13 04:18:40 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +2 ◈
+2026-12-13 04:18:41 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:42 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:42 [tap] ×118 taps · +1.60Qi masse
+2026-12-13 04:18:42 [evt] 🕳️ Trou noir de palier abattu ! +4.36Qi masse · +2 ✴️ · +2 ◈
+2026-12-13 04:18:42 [evt] Boss de palier abattu
+2026-12-13 04:18:42 [evt] 🌀 Étoile désintégrée ! +8.15Qi masse · +1 ⚛️
+2026-12-13 04:18:44 [evt] 🛒 40 améliorations achetées  ×6
+2026-12-13 04:18:45 [evt] 🛒 17 améliorations achetées
+2026-12-13 04:18:45 [evt] Rien à acheter pour l'instant
+2026-12-13 04:18:45 [evt] 🛒 1 amélioration achetée
+2026-12-13 04:18:47 [evt] Rien à acheter pour l'instant  ×9
+2026-12-13 04:18:49 [evt] Rien d'abordable pour l'instant  ×7
+2026-12-13 04:18:49 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +2 ◈
+2026-12-13 04:18:50 [evt] Rien d'abordable pour l'instant  ×4
+2026-12-13 04:18:51 [evt] Rien à acheter pour l'instant  ×6
+2026-12-13 04:18:51 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:18:51 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:18:52 [tap] ×23 taps · +14.07Qi masse
+2026-12-13 04:18:52 [evt] 🏺 Couronne de palier · niv. 2/5 · +0,5 %
+2026-12-13 04:18:52 [evt] Artefact : Couronne de palier niv. 2
+2026-12-13 04:18:52 [evt] 🕳️ Trou noir de palier abattu ! +3.59Qi masse · +2 ✴️ · +2 ◈
+2026-12-13 04:18:52 [evt] Boss de palier abattu
+2026-12-13 04:18:52 [evt] 💫 Une étoile à neutrons approche — tape-la !
+2026-12-13 04:18:52 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:18:57 [achat] Accrétion passive niv.122 · mass · −8.71Qi
+2026-12-13 04:18:58 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:19:00 [evt] 💫 Pulsar désintégré : +41.05Qi masse, +5 ✨ · rémanence x2.5 (12s)
+2026-12-13 04:19:00 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +2 ◈
+2026-12-13 04:19:00 [evt] 🌌 Formation galactique — la poussière tourbillonne autour du trou noir
+2026-12-13 04:19:02 [tap] ×37 taps · +24.63Qi masse
+2026-12-13 04:19:02 [evt] 🌀 Une étoile vagabonde — tape-le pour doubler le gain
+2026-12-13 04:19:02 [achat] Réacteur Penrose niv.20 · mass · −12.47Qi
+2026-12-13 04:19:04 [achat] Ancrage gravitationnel niv.9 · mass · −57.45Qi
+2026-12-13 04:19:04 [evt] 💥 La galaxie se disperse — expulsion de matière
+2026-12-13 04:19:04 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:19:05 [evt] 🌀 Étoile désintégrée ! +30.99Qi masse · +1 ⚛️
+2026-12-13 04:19:05 [evt] 🌌 Formation galactique — la poussière tourbillonne autour du trou noir
+2026-12-13 04:19:05 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:19:06 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:19:06 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:19:07 [evt] 🕳️ Trou noir de palier abattu ! +1.94Sx masse · +3 ✴️ · +2 ◈
+2026-12-13 04:19:07 [evt] Boss de palier abattu
+2026-12-13 04:19:07 [evt] 🌑 Éclipse gravitationnelle ! Tous les gains x2.5 pendant 14 s
+2026-12-13 04:19:08 [evt] ☄️ Surcharge ! x2 pendant 18s
+2026-12-13 04:19:08 [evt] 🕳️ Trou noir de palier : abats-le en 30 s · +2 ◈
+2026-12-13 04:19:09 [evt] 💠 Anneau brisé · 1 restant
+2026-12-13 04:19:09 [evt] 💠 Anneau brisé · cœur exposé
+2026-12-13 04:19:09 [evt] ⚠️ Instabilité critique : purge avec PURGER ou marque une pause
+2026-12-13 04:19:12 [tap] ×59 taps · +44.09Sx masse
+2026-12-13 04:19:14 [evt] ☁️ Journal : envoi en cours…
